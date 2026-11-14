@@ -104,6 +104,15 @@ export default async function handler(req, res) {
     isAuthorized = true;
   }
 
+  // Log toàn bộ payload để debug
+  console.log('[SEPAY PAYLOAD FULL]:', JSON.stringify(payload, null, 2));
+  console.log('[SEPAY HEADERS]:', JSON.stringify({
+    'x-secret-key': req.headers['x-secret-key'],
+    'x-api-key': req.headers['x-api-key'],
+    'authorization': req.headers['authorization'],
+    'content-type': req.headers['content-type'],
+  }));
+
   try {
     let content = '';
     let amount = 0;
@@ -138,20 +147,39 @@ export default async function handler(req, res) {
       }
     }
 
+    console.log(`[SEPAY] matchedOrder="${matchedOrder}", isSepayIpn=${isSepayIpn}, amount=${amount}`);
+
     if (matchedOrder) {
       const orderId = matchedOrder.startsWith('#') ? matchedOrder : `#${matchedOrder}`;
       const orderKey = matchedOrder.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
 
-      // Lưu vào Supabase
-      await query(
-        `INSERT INTO paid_orders (order_id, amount, content, gateway, paid_at, raw_payload)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         ON CONFLICT (order_id) DO UPDATE SET
-           amount=EXCLUDED.amount, content=EXCLUDED.content,
-           gateway=EXCLUDED.gateway, paid_at=EXCLUDED.paid_at,
-           raw_payload=EXCLUDED.raw_payload`,
-        [orderId, amount, content, gateway, date, JSON.stringify(payload)]
-      );
+      // Lưu vào Supabase (bắt lỗi riêng để không block Discord)
+      try {
+        await query(
+          `INSERT INTO paid_orders (order_id, amount, content, gateway, paid_at, raw_payload)
+           VALUES ($1, $2, $3, $4, $5, $6)
+           ON CONFLICT (order_id) DO UPDATE SET
+             amount=EXCLUDED.amount, content=EXCLUDED.content,
+             gateway=EXCLUDED.gateway, paid_at=EXCLUDED.paid_at,
+             raw_payload=EXCLUDED.raw_payload`,
+          [orderId, amount, content, gateway, date, JSON.stringify(payload)]
+        );
+      } catch (dbErr) {
+        console.error('[paid_orders INSERT error]:', dbErr.message);
+        // Thử insert không có raw_payload nếu column không tồn tại
+        try {
+          await query(
+            `INSERT INTO paid_orders (order_id, amount, content, gateway, paid_at)
+             VALUES ($1, $2, $3, $4, $5)
+             ON CONFLICT (order_id) DO UPDATE SET
+               amount=EXCLUDED.amount, content=EXCLUDED.content,
+               gateway=EXCLUDED.gateway, paid_at=EXCLUDED.paid_at`,
+            [orderId, amount, content, gateway, date]
+          );
+        } catch (dbErr2) {
+          console.error('[paid_orders INSERT fallback error]:', dbErr2.message);
+        }
+      }
 
       // Cập nhật trạng thái sang Đã thanh toán trong bảng bookings
       try {
@@ -191,12 +219,14 @@ export default async function handler(req, res) {
         phone: customerInfo.phone,
       });
 
-      // Đánh dấu discord_sent
+      // Đánh dấu discord_sent (bỏ qua lỗi nếu column chưa tồn tại)
       if (discordSent) {
-        await query(
-          `UPDATE paid_orders SET discord_sent=TRUE WHERE order_id=$1`,
-          [orderId]
-        );
+        try {
+          await query(
+            `UPDATE paid_orders SET discord_sent=TRUE WHERE order_id=$1`,
+            [orderId]
+          );
+        } catch (e) { console.warn('[discord_sent update]:', e.message); }
       }
 
       console.log(`[ORDER APPROVED]: ${orderId} - ${amount}đ`);
@@ -208,7 +238,8 @@ export default async function handler(req, res) {
       message: 'Webhook processed successfully'
     });
   } catch (err) {
-    console.error('[Webhook error]:', err.message);
+    console.error('[Webhook error FULL]:', err.message, err.stack);
+    console.error('[Webhook payload at error]:', JSON.stringify(payload));
     // Luôn trả 200 để SePay không retry liên tục
     return res.status(200).json({ success: true, message: 'Error handled gracefully' });
   }
