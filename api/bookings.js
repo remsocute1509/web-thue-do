@@ -5,6 +5,7 @@
 
 import { query } from './_lib/db.js';
 import { requireAdmin } from './_lib/auth.js';
+import { sendNewBookingNotification } from './_lib/discord.js';
 
 async function parseBody(req) {
   if (req.body && typeof req.body === 'object') return req.body;
@@ -120,6 +121,18 @@ export default async function handler(req, res) {
          costumeId, costumeName, rentalDate, returnDate,
          deposit, total, notes]
       );
+
+      // 🎀 Gửi thông báo Discord khi có đơn hàng mới
+      try {
+        await sendNewBookingNotification({
+          orderId, customerName, email, phone, cccd,
+          costumeId, costumeName, rentalDate, returnDate,
+          deposit, total, notes
+        });
+      } catch (discordErr) {
+        // Không để lỗi Discord làm hỏng response cho khách
+        console.warn('[bookings POST] Discord notify failed:', discordErr.message);
+      }
 
       return res.status(200).json({ success: true, orderId });
     } catch (err) {
