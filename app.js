@@ -204,6 +204,148 @@ const appState = {
 };
 
 // ========================================================
+// THEME SWITCHER SYSTEM (6 PHONG CÁCH MOCHIMOON AESTHETIC)
+// ========================================================
+const APP_THEMES = [
+  'pastel-dream',
+  'sakura-pink',
+  'lavender-night',
+  'matcha-mint',
+  'sunset-peach',
+  'midnight-dark'
+];
+
+function applyTheme(themeName) {
+  if (!APP_THEMES.includes(themeName)) {
+    themeName = 'pastel-dream';
+  }
+
+  // Gỡ bỏ tất cả các class theme cũ trên body
+  APP_THEMES.forEach(t => {
+    document.body.classList.remove(`theme-${t}`);
+  });
+  document.body.classList.remove('theme-sakura', 'theme-lavender', 'theme-matcha', 'theme-midnight');
+
+  if (themeName !== 'pastel-dream') {
+    document.body.classList.add(`theme-${themeName}`);
+  }
+
+  localStorage.setItem('jiu_theme', themeName);
+
+  // Đồng bộ với select trong Settings Modal (nếu có)
+  const themeSelect = document.getElementById('themeSelect');
+  if (themeSelect && themeSelect.value !== themeName) {
+    themeSelect.value = themeName;
+  }
+
+  // Cập nhật trạng thái active & dấu tích trên bảng Theme Switcher
+  document.querySelectorAll('.theme-option-card').forEach(card => {
+    if (card.getAttribute('data-theme') === themeName) {
+      card.classList.add('active');
+    } else {
+      card.classList.remove('active');
+    }
+  });
+
+  // Cập nhật trạng thái nút gạt Dark Mode (Toggle Switch)
+  const isDark = (themeName === 'midnight-dark');
+  const darkModeSwitch = document.getElementById('darkModeSwitch');
+  if (darkModeSwitch && darkModeSwitch.checked !== isDark) {
+    darkModeSwitch.checked = isDark;
+  }
+}
+window.applyTheme = applyTheme;
+
+function initThemeSwitcher() {
+  const themeBtn = document.getElementById('themeSwitcherBtn');
+  const themeDropdown = document.getElementById('themeDropdown');
+  const closeThemeBtn = document.getElementById('closeThemeBtn');
+  const themeCards = document.querySelectorAll('.theme-option-card');
+  const darkModeSwitch = document.getElementById('darkModeSwitch');
+
+  // Lấy theme đã lưu hoặc mặc định
+  const savedTheme = localStorage.getItem('jiu_theme') || 'pastel-dream';
+  applyTheme(savedTheme);
+
+  // Nút gạt chuyển đổi Dark Mode (Toggle Switch)
+  if (darkModeSwitch) {
+    darkModeSwitch.addEventListener('change', (e) => {
+      if (e.target.checked) {
+        // Gạt sang Bật (Dark Mode)
+        const currentTheme = localStorage.getItem('jiu_theme') || 'pastel-dream';
+        if (currentTheme !== 'midnight-dark') {
+          localStorage.setItem('mochimoon_last_light_theme', currentTheme);
+        }
+        applyTheme('midnight-dark');
+        if (typeof playChime === 'function') playChime(420);
+      } else {
+        // Gạt sang Tắt (Về theme sáng trước đó)
+        const lastLightTheme = localStorage.getItem('mochimoon_last_light_theme') || 'pastel-dream';
+        applyTheme(lastLightTheme);
+        if (typeof playChime === 'function') playChime(660);
+      }
+    });
+  }
+
+  if (themeBtn && themeDropdown) {
+    themeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isClosed = themeDropdown.classList.contains('hidden');
+      if (isClosed) {
+        // Đóng các dropdown khác để tránh trùng lặp
+        const musicDropdown = document.getElementById('musicDropdown');
+        const notifDropdown = document.getElementById('notifDropdown');
+        if (musicDropdown) musicDropdown.classList.add('hidden');
+        if (notifDropdown) notifDropdown.classList.add('hidden');
+        if (typeof closeMobileDrawer === 'function') closeMobileDrawer();
+
+        themeDropdown.classList.remove('hidden');
+        if (typeof playChime === 'function') playChime(640);
+      } else {
+        themeDropdown.classList.add('hidden');
+        if (typeof playChime === 'function') playChime(420);
+      }
+    });
+
+    if (closeThemeBtn) {
+      closeThemeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        themeDropdown.classList.add('hidden');
+        if (typeof playChime === 'function') playChime(380);
+      });
+    }
+
+    themeDropdown.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!themeDropdown.contains(e.target) && !themeBtn.contains(e.target)) {
+        themeDropdown.classList.add('hidden');
+      }
+    });
+  }
+
+  // Bắt sự kiện chọn theme trên từng card
+  themeCards.forEach(card => {
+    card.addEventListener('click', () => {
+      const selectedTheme = card.getAttribute('data-theme');
+      applyTheme(selectedTheme);
+      if (typeof playSuccessChime === 'function') playSuccessChime();
+    });
+  });
+
+  // Bắt sự kiện đổi theme từ dropdown cài đặt
+  const themeSelect = document.getElementById('themeSelect');
+  if (themeSelect) {
+    themeSelect.addEventListener('change', (e) => {
+      applyTheme(e.target.value);
+    });
+  }
+}
+window.initThemeSwitcher = initThemeSwitcher;
+
+// ========================================================
 // 1. INITIALIZATION & LOCAL STORAGE
 // ========================================================
 document.addEventListener('DOMContentLoaded', () => {
@@ -214,6 +356,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initCalendar();
   renderTodoList();
   initEventListeners();
+  initThemeSwitcher();
   initHealthTab();
   initCosplayBooking();
   initCostumeCatalog();
@@ -464,12 +607,8 @@ function loadSavedState() {
     appState.bgm.currentTrackName = bgmThemes[savedCurrentTrack].name;
   }
 
-  const savedTheme = localStorage.getItem('jiu_theme');
-  if (savedTheme) {
-    document.body.className = savedTheme === 'pastel-dream' ? '' : `theme-${savedTheme}`;
-    const themeSelect = document.getElementById('themeSelect');
-    if (themeSelect) themeSelect.value = savedTheme;
-  }
+  const savedTheme = localStorage.getItem('jiu_theme') || 'pastel-dream';
+  applyTheme(savedTheme);
 
   // Áp dụng logo mochimoon mới làm avatar chính
   if (localStorage.getItem('mochimoon_avatar_version') !== 'v_logo_mochi') {
@@ -1336,8 +1475,7 @@ function initEventListeners() {
         const soundChecked = document.getElementById('soundToggleCheck').checked;
         const wallpaperMode = document.getElementById('wallpaperModeSelect')?.value || 'auto';
 
-        document.body.className = theme === 'pastel-dream' ? '' : `theme-${theme}`;
-        localStorage.setItem('jiu_theme', theme);
+        applyTheme(theme);
 
         appState.clockMode = clockMode;
         appState.timeFormat = timeFormat;

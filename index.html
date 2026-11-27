@@ -17,6 +17,25 @@
 
   <link rel="icon" type="image/png" href="assets/mochiimoon_logo.png">
   <link rel="stylesheet" href="style.css">
+
+  <script>
+    // Chỉ chặn phóng to/thu nhỏ (Ctrl + cuộn chuột / phím tắt), vẫn cho phép cuộn nội dung bên trong trang!
+    window.addEventListener('wheel', function(e) {
+      if (e.ctrlKey) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    window.addEventListener('keydown', function(e) {
+      if (e.ctrlKey && (
+        e.key === '+' || e.key === '-' || e.key === '=' ||
+        e.key === '_' || e.key === '0' ||
+        e.keyCode === 187 || e.keyCode === 189 || e.keyCode === 48
+      )) {
+        e.preventDefault();
+      }
+    });
+  </script>
 </head>
 
 <body>
@@ -400,6 +419,111 @@
           <audio id="bgmAudioPlayer" src="assets/audio/point-the-star.mp3" preload="auto"
             style="position:absolute;width:1px;height:1px;opacity:0.01;pointer-events:none;"></audio>
 
+          <!-- Theme Switcher Widget -->
+          <div class="theme-switcher-wrapper">
+            <button class="icon-btn theme-btn" id="themeSwitcherBtn" aria-label="Theme Switcher"
+              title="Đổi màu giao diện (Themes)">
+              <span id="themeBtnIcon">🎨</span>
+            </button>
+
+            <div class="theme-dropdown hidden" id="themeDropdown">
+              <div class="theme-dropdown-header">
+                <div class="theme-dropdown-title">
+                  <span class="theme-title-icon">🎨</span>
+                  <span class="theme-title-text">Bảng Màu Giao Diện</span>
+                </div>
+                <button class="theme-close-btn" id="closeThemeBtn" title="Đóng bảng theme"
+                  aria-label="Close">&times;</button>
+              </div>
+              <p class="theme-dropdown-subtitle">Chọn tông màu yêu thích cho tiệm:</p>
+              <div class="theme-options-grid" id="themeOptionsGrid">
+                <button type="button" class="theme-option-card active" data-theme="pastel-dream">
+                  <div class="theme-swatch" style="background: linear-gradient(135deg, #fbcfe8, #e0e7ff, #c7d2fe);"></div>
+                  <div class="theme-info">
+                    <div class="theme-name-row">
+                      <span class="theme-name">Pastel Dream</span>
+                      <span class="theme-tag">Mặc định</span>
+                    </div>
+                    <span class="theme-desc">Hồng phấn & xanh lam dịu mắt</span>
+                  </div>
+                  <span class="theme-check">✓</span>
+                </button>
+
+                <button type="button" class="theme-option-card" data-theme="sakura-pink">
+                  <div class="theme-swatch" style="background: linear-gradient(135deg, #ffd1dc, #ffe4ec, #f472b6);"></div>
+                  <div class="theme-info">
+                    <div class="theme-name-row">
+                      <span class="theme-name">Sakura Blossom</span>
+                      <span class="theme-tag tag-sakura">Anh đào</span>
+                    </div>
+                    <span class="theme-desc">Hồng ngọt ngào hoa anh đào</span>
+                  </div>
+                  <span class="theme-check">✓</span>
+                </button>
+
+                <button type="button" class="theme-option-card" data-theme="lavender-night">
+                  <div class="theme-swatch" style="background: linear-gradient(135deg, #e0c3fc, #c084fc, #8ec5fc);"></div>
+                  <div class="theme-info">
+                    <div class="theme-name-row">
+                      <span class="theme-name">Lavender Dream</span>
+                      <span class="theme-tag tag-lavender">Tím biếc</span>
+                    </div>
+                    <span class="theme-desc">Tím oải hương thơ mộng</span>
+                  </div>
+                  <span class="theme-check">✓</span>
+                </button>
+
+                <button type="button" class="theme-option-card" data-theme="matcha-mint">
+                  <div class="theme-swatch" style="background: linear-gradient(135deg, #dcfce7, #bbf7d0, #86efac);"></div>
+                  <div class="theme-info">
+                    <div class="theme-name-row">
+                      <span class="theme-name">Matcha Garden</span>
+                      <span class="theme-tag tag-matcha">Thanh mát</span>
+                    </div>
+                    <span class="theme-desc">Xanh trà matcha tươi tắn</span>
+                  </div>
+                  <span class="theme-check">✓</span>
+                </button>
+
+                <button type="button" class="theme-option-card" data-theme="sunset-peach">
+                  <div class="theme-swatch" style="background: linear-gradient(135deg, #ffedd5, #fed7aa, #f472b6);"></div>
+                  <div class="theme-info">
+                    <div class="theme-name-row">
+                      <span class="theme-name">Sunset Peach</span>
+                      <span class="theme-tag tag-peach">Hoàng hôn</span>
+                    </div>
+                    <span class="theme-desc">Cam đào ấm áp ngọt ngào</span>
+                  </div>
+                  <span class="theme-check">✓</span>
+                </button>
+
+                <button type="button" class="theme-option-card" data-theme="midnight-dark">
+                  <div class="theme-swatch" style="background: linear-gradient(135deg, #181824, #2d2b45, #a855f7);"></div>
+                  <div class="theme-info">
+                    <div class="theme-name-row">
+                      <span class="theme-name">Midnight Dark</span>
+                      <span class="theme-tag tag-dark">Dạ tiệc</span>
+                    </div>
+                    <span class="theme-desc">Chế độ tối huyền bí, sang trọng</span>
+                  </div>
+                  <span class="theme-check">✓</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dark Mode Toggle Switch (Nút gạt Sáng / Tối) -->
+          <div class="dark-mode-switch-wrap" title="Gạt để Bật/Tắt Chế độ Tối (Dark Mode)">
+            <label class="dark-mode-switch" for="darkModeSwitch">
+              <input type="checkbox" id="darkModeSwitch" aria-label="Bật hoặc Tắt Chế độ Tối">
+              <span class="dark-mode-slider">
+                <span class="switch-icon switch-icon-sun">☀️</span>
+                <span class="switch-icon switch-icon-moon">🌙</span>
+                <span class="switch-thumb"></span>
+              </span>
+            </label>
+          </div>
+
           <!-- Sound / Melody Toggle -->
           <button class="icon-btn audio-toggle-btn" id="audioToggleBtn" aria-label="Toggle Sound"
             title="Bật/Tắt hiệu ứng âm thanh">
@@ -488,13 +612,11 @@
                   <button type="button" class="btn-intro-cta btn-intro-rent" onclick="window.switchTab('health')"
                     title="Bấm để vào form đặt lịch thuê đồ ngay">
                     <span class="cta-pulse-dot"></span>
-                    <span class="cta-icon">👘</span>
-                    <span class="cta-text">ĐẶT LỊCH THUÊ ĐỒ NGAY</span>
-                    <span class="cta-arrow">➔</span>
+                    <span class="cta-text">Đặt Lịch Thuê Đồ Ngay</span>
+                    <span class="cta-arrow">→</span>
                   </button>
                   <button type="button" class="btn-intro-cta btn-intro-catalog" onclick="window.switchTab('hobbies')"
                     title="Xem kho trang phục cosplay & bảng giá chi tiết">
-                    <span class="cta-icon">👗</span>
                     <span class="cta-text">Xem Mẫu Đồ & Bảng Giá</span>
                   </button>
                 </div>
@@ -2093,6 +2215,9 @@
             <option value="pastel-dream">Pastel Dream (Mặc định)</option>
             <option value="sakura-pink">Sakura Pink</option>
             <option value="lavender-night">Lavender Dream</option>
+            <option value="matcha-mint">Matcha Garden</option>
+            <option value="sunset-peach">Sunset Peach</option>
+            <option value="midnight-dark">Midnight Dark (Chế độ tối)</option>
           </select>
         </div>
         <div class="setting-row">
