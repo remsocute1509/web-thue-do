@@ -158,7 +158,7 @@ const appState = {
   tasks: [
     { id: 1, text: 'Giặt hấp & sấy đồ cosplay trả về 🌸', completed: true },
     { id: 2, text: 'Chải nếp & dưỡng wig tóc giả Frieren ✨', completed: true },
-    { id: 3, text: 'Kiểm tra đơn cọc ngân hàng SePay MB Bank', completed: true },
+    { id: 3, text: 'Kiểm tra tin nhắn chốt đơn trên Facebook Messenger', completed: true },
     { id: 4, text: 'Chuẩn bị phụ kiện kiếm cho set Himmel', completed: true },
     { id: 5, text: 'Chụp ảnh feedback khách diện đồ mới 📸', completed: false }
   ],
@@ -252,6 +252,12 @@ function applyTheme(themeName) {
   const darkModeSwitch = document.getElementById('darkModeSwitch');
   if (darkModeSwitch && darkModeSwitch.checked !== isDark) {
     darkModeSwitch.checked = isDark;
+  }
+
+  // Đồng bộ màu thanh trạng thái PWA trên điện thoại
+  const themeColorMeta = document.getElementById('pwaThemeColorMeta');
+  if (themeColorMeta) {
+    themeColorMeta.setAttribute('content', isDark ? '#181824' : '#f472b6');
   }
 }
 window.applyTheme = applyTheme;
@@ -370,6 +376,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initFloatingContactWidget();
   initDeliveryAndDepositOptions();
   initAdminInventoryPortal();
+  initPwaSystem();
   checkExpiredBookings();
   setInterval(checkExpiredBookings, 60000); // 1 phút kiểm tra đơn quá hạn một lần
   syncCloudBookings();
@@ -381,40 +388,159 @@ document.addEventListener('DOMContentLoaded', () => {
       syncCloudBookings();
     }
   }, 30000);
-  checkUrlPaymentStatus();
 });
 
-function checkUrlPaymentStatus() {
-  const params = new URLSearchParams(window.location.search);
-  const payment = params.get('payment');
-  const orderId = params.get('orderId');
+// ========================================================
+// PWA INSTALL & SERVICE WORKER SYSTEM (APP ĐIỆN THOẠI)
+// ========================================================
+let deferredPwaPrompt = null;
 
-  if (payment === 'success') {
-    showToast(`🎉 Cổng SePay đã xử lý thanh toán cho đơn ${orderId || ''}!`, 'success');
-    window.history.replaceState({}, document.title, window.location.pathname);
-    if (orderId) {
-      setTimeout(async () => {
-        try {
-          const cleanCode = orderId.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-          const res = await fetch(`/api/check-payment?orderId=${encodeURIComponent(cleanCode)}`);
-          if (res.ok) {
-            const data = await res.json();
-            if (data && data.paid) {
-              const b = (appState.bookings || []).find(x => (x.orderId || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase() === cleanCode);
-              if (b) onBankPaymentApproved(b, data.transaction);
-            }
-          }
-        } catch (e) { }
-      }, 1000);
-    }
-  } else if (payment === 'cancel') {
-    showToast('Đã hủy thanh toán trên cổng SePay', 'info');
-    window.history.replaceState({}, document.title, window.location.pathname);
-  } else if (payment === 'error') {
-    showToast('Thanh toán qua cổng SePay chưa hoàn tất', 'warning');
-    window.history.replaceState({}, document.title, window.location.pathname);
-  }
+function isRunningStandalonePwa() {
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true
+  );
 }
+
+function initPwaSystem() {
+  // 1. Đăng ký Service Worker
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch((err) => {
+        console.warn('[PWA] Service Worker registration skipped:', err);
+      });
+    });
+  }
+
+  // 2. Xử lý ?tab=... khi mở từ Shortcut trên màn hình điện thoại
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const shortcutTab = params.get('tab');
+    if (shortcutTab && typeof switchTab === 'function') {
+      setTimeout(() => switchTab(shortcutTab), 150);
+    }
+  } catch (e) { }
+
+  const headerInstallBtn = document.getElementById('btnInstallAppHeader');
+  const mobInstallBtn = document.getElementById('mobInstallAppBtn');
+  const pwaModal = document.getElementById('pwaInstallModal');
+  const closeBtn1 = document.getElementById('closePwaInstallBtn');
+  const closeBtn2 = document.getElementById('closePwaInstallBtn2');
+  const nativeBtn = document.getElementById('btnPwaTriggerNative');
+
+  const syncInstallButtonsVisibility = () => {
+    const installed = isRunningStandalonePwa();
+    if (headerInstallBtn) headerInstallBtn.classList.toggle('hidden', installed);
+    if (mobInstallBtn) mobInstallBtn.classList.toggle('hidden', installed);
+  };
+
+  syncInstallButtonsVisibility();
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPwaPrompt = e;
+    if (nativeBtn) nativeBtn.classList.remove('hidden');
+    syncInstallButtonsVisibility();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPwaPrompt = null;
+    if (pwaModal) pwaModal.classList.add('hidden');
+    if (nativeBtn) nativeBtn.classList.add('hidden');
+    syncInstallButtonsVisibility();
+    if (typeof showToast === 'function') {
+      showToast('🎉 Đã cài đặt App mochimoon về màn hình chính thành công!', 'success');
+    }
+  });
+
+  const openInstallFlow = async () => {
+    // Đóng drawer nếu đang mở trên mobile
+    document.getElementById('mobileDrawer')?.classList.remove('open');
+    document.getElementById('mobileDrawerBackdrop')?.classList.remove('open');
+
+    if (deferredPwaPrompt) {
+      deferredPwaPrompt.prompt();
+      const { outcome } = await deferredPwaPrompt.userChoice;
+      if (outcome === 'accepted') {
+        deferredPwaPrompt = null;
+        return;
+      }
+    }
+
+    // Highlight hướng dẫn theo thiết bị (iOS vs Android)
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const iosBox = document.getElementById('pwaGuideIos');
+    const androidBox = document.getElementById('pwaGuideAndroid');
+    if (iosBox && androidBox) {
+      iosBox.classList.toggle('is-recommended', isIos);
+      androidBox.classList.toggle('is-recommended', !isIos);
+    }
+
+    if (pwaModal) {
+      pwaModal.classList.remove('hidden');
+      if (typeof playChime === 'function') playChime(600);
+    }
+  };
+
+  headerInstallBtn?.addEventListener('click', openInstallFlow);
+  mobInstallBtn?.addEventListener('click', openInstallFlow);
+  nativeBtn?.addEventListener('click', openInstallFlow);
+
+  [closeBtn1, closeBtn2].forEach((btn) => {
+    btn?.addEventListener('click', () => pwaModal?.classList.add('hidden'));
+  });
+  pwaModal?.addEventListener('click', (e) => {
+    if (e.target === pwaModal) pwaModal.classList.add('hidden');
+  });
+}
+
+const OWNER_FACEBOOK_MESSENGER_URL = 'https://m.me/duong.phong.784932';
+
+function buildFacebookBookingMessage(characterName, details = {}) {
+  const cleanName = characterName || 'Trang phục Cosplay';
+  const lines = [
+    `Chào shop Mochimoon 🌸 Mình muốn đặt thuê bộ: ${cleanName}`
+  ];
+  if (details.size) lines.push(`• Size: ${details.size}`);
+  if (details.date) {
+    const range = details.returnDate ? `${details.date} ➔ ${details.returnDate}` : details.date;
+    lines.push(`• Ngày thuê: ${range}`);
+  }
+  if (details.duration) lines.push(`• Gói thuê: ${details.duration}`);
+  if (details.price) lines.push(`• Giá dự kiến: ${details.price}`);
+  if (details.deliveryAddress) lines.push(`• Nhận đồ: ${details.deliveryAddress}`);
+  if (details.customerName || details.phone) {
+    lines.push(`• Khách hàng: ${details.customerName || ''} (${details.phone || ''})`.trim());
+  }
+  if (details.note) lines.push(`• Ghi chú: ${details.note}`);
+  if (details.orderId) lines.push(`• Mã yêu cầu: ${details.orderId}`);
+  lines.push('Shop kiểm tra lịch và xác nhận giúp mình nhé! 💕');
+  return lines.join('\n');
+}
+
+function openFacebookInboxForCostume(characterName, details = {}) {
+  const msg = buildFacebookBookingMessage(characterName, details);
+
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(msg).catch(() => { });
+    }
+  } catch (e) { }
+
+  if (typeof showToast === 'function') {
+    showToast(`💬 Đang chuyển sang Messenger Facebook của shop (đã sao chép sẵn tên bộ "${characterName}")!`, 'success');
+  }
+  if (typeof playSuccessChime === 'function') {
+    playSuccessChime();
+  }
+
+  const popup = window.open(OWNER_FACEBOOK_MESSENGER_URL, '_blank', 'noopener,noreferrer');
+  if (!popup || popup.closed || typeof popup.closed === 'undefined') {
+    window.location.href = OWNER_FACEBOOK_MESSENGER_URL;
+  }
+  return msg;
+}
+window.openFacebookInboxForCostume = openFacebookInboxForCostume;
 
 function getAdminToken() {
   return localStorage.getItem('mochimoon_admin_token') || '';
@@ -2562,11 +2688,11 @@ function renderCostumeCalendarGrid() {
     if (selectedDate) {
       confirmBtn.disabled = false;
       confirmBtn.classList.remove('disabled');
-      confirmBtn.innerHTML = `<span>👘 Thuê Ngày ${formatDateDisplay(selectedDate)} ➔</span>`;
+      confirmBtn.innerHTML = `<span>💬 Nhắn Facebook Thuê Ngày ${formatDateDisplay(selectedDate)} ➔</span>`;
     } else {
       confirmBtn.disabled = true;
       confirmBtn.classList.add('disabled');
-      confirmBtn.innerHTML = `<span>👘 Đặt Thuê Cho Ngày Đã Chọn</span>`;
+      confirmBtn.innerHTML = `<span>💬 Nhắn Facebook Thuê Ngày Đã Chọn</span>`;
     }
   }
 
@@ -2604,7 +2730,7 @@ function renderCostumeCalendarGrid() {
   }
 }
 
-// Xác nhận đặt thuê từ modal lịch trống và chuyển thẳng sang Form Đặt Lịch
+// Xác nhận đặt thuê từ modal lịch trống -> chuyển thẳng sang inbox Facebook Messenger
 function confirmRentFromCalendarModal() {
   const { characterName, selectedDate } = calModalState;
   if (!selectedDate) return;
@@ -2612,39 +2738,9 @@ function confirmRentFromCalendarModal() {
   const modal = document.getElementById('costumeCalendarModal');
   if (modal) modal.classList.add('hidden');
 
-  // Chuyển sang Tab Đặt Lịch
-  const navHealth = document.getElementById('navHealth');
-  if (navHealth) navHealth.click();
-
-  // Chọn đúng nhân vật
-  const selectChar = document.getElementById('bookingCharacter');
-  if (selectChar && characterName) {
-    const targetClean = characterName.toLowerCase().split('(')[0].trim();
-    for (let i = 0; i < selectChar.options.length; i++) {
-      const optVal = selectChar.options[i].value.toLowerCase().split('(')[0].trim();
-      const optTxt = selectChar.options[i].textContent.toLowerCase().split('(')[0].trim();
-      if (optVal === targetClean || optTxt === targetClean || optVal.includes(targetClean) || targetClean.includes(optVal)) {
-        selectChar.selectedIndex = i;
-        break;
-      }
-    }
-    selectChar.dispatchEvent(new Event('change'));
-  }
-
-  // Điền ngày đã chọn
-  const dateInput = document.getElementById('bookingDateInput');
-  if (dateInput) {
-    dateInput.value = formatDateInput(selectedDate);
-    dateInput.dispatchEvent(new Event('change'));
-  }
-
-  const bookingCard = document.getElementById('bookingCard');
-  if (bookingCard) {
-    bookingCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  showToast(`🎉 Đã chọn bộ "${characterName}" cho ngày ${formatDateDisplay(selectedDate)}!`, 'success');
-  playSuccessChime();
+  openFacebookInboxForCostume(characterName, {
+    date: formatDateDisplay(selectedDate)
+  });
 }
 
 // Khởi tạo toàn bộ sự kiện cho Modal Lịch Trống
@@ -2973,13 +3069,13 @@ function checkAndDisplayDateAvailability() {
       <div class="notice-icon-box">💡</div>
       <div class="notice-body">
         <div class="notice-title">Kiểm tra lịch trống theo trang phục</div>
-        <div class="notice-desc">Vui lòng chọn ngày bắt đầu thuê để hệ thống tự động kiểm tra lịch trống cho bạn nhé! 🌸</div>
+        <div class="notice-desc">Chọn bộ đồ bạn thích rồi bấm nút bên dưới để chuyển thẳng sang Messenger nhắn tin thuê với shop nhé! 🌸</div>
       </div>
     `;
     if (submitBtn) {
       submitBtn.disabled = false;
       submitBtn.classList.remove('disabled');
-      submitBtn.innerHTML = '<span>🌸 Xác Nhận Đặt Lịch Thuê</span>';
+      submitBtn.innerHTML = '<span>💬 Chọn Bộ Này & Qua Messenger Ngay ➔</span>';
     }
     return;
   }
@@ -3032,10 +3128,10 @@ function checkAndDisplayDateAvailability() {
       noticeBox.innerHTML = `
         <div class="notice-icon-box">⏳</div>
         <div class="notice-body">
-          <div class="notice-title">CẢNH BÁO: ĐANG CÓ KHÁCH GIỮ CHỖ CHỜ CỌC</div>
+          <div class="notice-title">LỊCH ĐANG CÓ KHÁCH HỎI GIỮ CHỖ</div>
           <div class="notice-desc">
-            Khoảng ngày (<strong>${startStr} ➔ ${returnStr}</strong>) đang có đơn giữ chỗ chờ thanh toán cọc trong 20 phút.
-            Nếu khách không cọc thành công, slot sẽ tự động mở lại cho bạn.
+            Khoảng ngày (<strong>${startStr} ➔ ${returnStr}</strong>) hiện đang có khách liên hệ giữ chỗ.
+            Bạn có thể mở lịch chọn ngày khác hoặc nhắn Messenger để shop kiểm tra nhanh nhé!
           </div>
           <div class="notice-btn-row">
             <button type="button" class="btn-switch-to-cal" id="btnNoticeOpenCal" style="background: linear-gradient(135deg, #f59e0b, #d97706);">
@@ -3053,7 +3149,7 @@ function checkAndDisplayDateAvailability() {
       if (submitBtn) {
         submitBtn.disabled = false;
         submitBtn.classList.remove('disabled');
-        submitBtn.innerHTML = '<span>🌸 Đặt Chờ (Nếu Slot Mở) Hoặc Đổi Ngày</span>';
+        submitBtn.innerHTML = '<span>💬 Nhắn Messenger Hỏi Shop Lịch Này ➔</span>';
       }
     }
   } else {
@@ -3067,7 +3163,7 @@ function checkAndDisplayDateAvailability() {
       <div class="notice-body">
         <div class="notice-title">LỊCH THUÊ TRỐNG - SẴN SÀNG ĐẶT!</div>
         <div class="notice-desc">
-          Bộ trang phục <strong>${escapeHtml(character)}</strong> hoàn toàn trống từ <strong>${startStr}</strong> đến <strong>${returnStr}</strong>. Bạn có thể yên tâm đặt ngay! 🌸
+          Bộ trang phục <strong>${escapeHtml(character)}</strong> hoàn toàn trống từ <strong>${startStr}</strong> đến <strong>${returnStr}</strong>. Bấm qua Messenger nhắn shop chốt lịch ngay nhé! 🌸
         </div>
       </div>
     `;
@@ -3075,8 +3171,8 @@ function checkAndDisplayDateAvailability() {
     if (submitBtn) {
       submitBtn.disabled = false;
       submitBtn.classList.remove('disabled');
-      submitBtn.innerHTML = '<span>🌸 Xác Nhận Đặt Lịch Thuê</span>';
-      submitBtn.title = 'Bấm để xác nhận đặt lịch thuê';
+      submitBtn.innerHTML = '<span>💬 Chọn Bộ Này & Qua Messenger Ngay ➔</span>';
+      submitBtn.title = 'Bấm để chuyển thẳng qua Facebook Messenger nhắn shop';
     }
   }
 }
@@ -3470,9 +3566,6 @@ function initCosplayBooking() {
     dateInput.value = `${y}-${m}-${d}`;
   }
 
-  // Khởi tạo các sự kiện tải ảnh CCCD
-  initCccdUploadHandlers();
-
   // Character Select Change Handler
   const charSelect = document.getElementById('bookingCharacter');
   if (charSelect) {
@@ -3501,7 +3594,7 @@ function initCosplayBooking() {
   // Render initial booking list
   renderBookedList();
 
-  // Booking Form Submission
+  // Booking Form Submission -> Chỉ cần chọn đồ & chuyển thẳng qua Messenger ngay
   const bookingForm = document.getElementById('bookingForm');
   if (bookingForm) {
     bookingForm.addEventListener('submit', (e) => {
@@ -3512,45 +3605,21 @@ function initCosplayBooking() {
       const dateVal = document.getElementById('bookingDateInput')?.value || '';
       const duration = document.getElementById('bookingDuration')?.value || '3 ngày (fes/shoot)';
 
-      // KIỂM TRA TRÙNG LỊCH THUÊ THEO TỪNG BỘ TRANG PHỤC (CHỐNG DOUBLE BOOKING)
-      const conflictCheck = checkRentalDateConflict(character, dateVal, duration);
-      if (conflictCheck.conflict) {
-        if (conflictCheck.type === 'booked') {
-          const b = conflictCheck.booking || {};
-          const r = conflictCheck.range || {};
-          alert(`⚠️ TRÙNG LỊCH THUÊ! Bộ "${character}" đã có khách đặt thuê từ ngày ${formatDateDisplay(r.start)} đến ${formatDateDisplay(r.end)} (Đơn ${b.orderId || ''}).\n\nBạn vui lòng mở bảng "Lịch trống" để chọn các ngày màu xanh còn trống nhé! 🌸`);
-          openCostumeCalendarModal(character);
-        } else {
-          alert(`⚠️ Bộ "${character}" hiện đang có khách giữ chỗ từ ngày ${formatDateDisplay(conflictCheck.startDate)} đến ${formatDateDisplay(conflictCheck.returnDate)} (Chờ chuyển khoản cọc trong 20 phút).\n\nNếu khách không cọc, slot sẽ tự động mở lại cho bạn nhé! 🌸`);
-        }
-        return;
-      }
-      const customerName = document.getElementById('customerName')?.value.trim() || '';
-      const customerPhone = document.getElementById('customerPhone')?.value.trim() || '';
-      const note = document.getElementById('bookingNote')?.value.trim() || '';
-
-      // Lấy hình thức nhận trang phục (Item 3)
-      const deliveryMethod = document.querySelector('input[name="deliveryMethod"]:checked')?.value || 'pickup';
-      let deliveryAddress = '';
-      if (deliveryMethod === 'delivery') {
-        deliveryAddress = document.getElementById('deliveryAddressInput')?.value.trim() || '';
-        if (!deliveryAddress) {
-          alert('⚠️ Bạn đã chọn "Giao hàng tận nơi", vui lòng nhập địa chỉ nhận hàng chi tiết để Mochimoon đóng gói và gửi ship nhé! 🌸');
-          document.getElementById('deliveryAddressInput')?.focus();
+      if (dateVal) {
+        const conflictCheck = checkRentalDateConflict(character, dateVal, duration);
+        if (conflictCheck.conflict) {
+          if (conflictCheck.type === 'booked') {
+            const b = conflictCheck.booking || {};
+            const r = conflictCheck.range || {};
+            alert(`⚠️ TRÙNG LỊCH THUÊ! Bộ "${character}" đã có khách đặt thuê từ ngày ${formatDateDisplay(r.start)} đến ${formatDateDisplay(r.end)} (Đơn ${b.orderId || ''}).\n\nBạn vui lòng mở bảng "Lịch trống" để chọn các ngày màu xanh còn trống nhé! 🌸`);
+            openCostumeCalendarModal(character);
+          } else {
+            alert(`⚠️ Bộ "${character}" hiện đang có khách giữ chỗ từ ngày ${formatDateDisplay(conflictCheck.startDate)} đến ${formatDateDisplay(conflictCheck.returnDate)}.\n\nBạn có thể mở lịch trống để chọn ngày khác hoặc nhắn shop check trực tiếp nhé! 🌸`);
+          }
           return;
         }
       }
 
-      // Kiểm tra CCCD:
-      const frontBox = document.getElementById('cccdFrontBox');
-      const backBox = document.getElementById('cccdBackBox');
-      const errorAlert = document.getElementById('cccdErrorAlert');
-
-      if (errorAlert) errorAlert.classList.add('hidden');
-      if (frontBox) frontBox.classList.remove('is-invalid');
-      if (backBox) backBox.classList.remove('is-invalid');
-
-      // Format date for display
       let displayDate = dateVal;
       if (dateVal) {
         const parts = dateVal.split('-');
@@ -3559,62 +3628,21 @@ function initCosplayBooking() {
         }
       }
 
-      const returnDate = calculateReturnDate(displayDate, duration);
+      const returnDate = displayDate ? calculateReturnDate(displayDate, duration) : '';
       const pricing = getRentalPricing(character, duration, size);
-      const orderId = '#MC-' + (Math.floor(10000 + Math.random() * 90000));
 
-      const newBooking = {
-        id: Date.now(),
-        orderId,
-        character,
+      openFacebookInboxForCostume(character, {
         size,
         date: displayDate,
         returnDate,
-        duration,
-        customerName,
-        phone: customerPhone,
-        note,
-        deliveryMethod,
-        deliveryAddress: deliveryMethod === 'delivery' ? deliveryAddress : 'Nhận trực tiếp tại tiệm',
-        pricing,
-        status: 'Chờ thanh toán cọc ⏳',
-        cccdFront: cccdUploadedState.front || '',
-        cccdBack: cccdUploadedState.back || '',
-        cccd: (cccdUploadedState.front || cccdUploadedState.back) ? JSON.stringify({ front: cccdUploadedState.front, back: cccdUploadedState.back }) : ''
-      };
-
-      appState.bookings.unshift(newBooking);
-      appState.currentPaymentBooking = newBooking;
-      try {
-        localStorage.setItem('mochimoon_bookings', JSON.stringify(appState.bookings));
-        const myOrders = JSON.parse(localStorage.getItem('mochimoon_my_orders') || '[]');
-        if (!myOrders.includes(newBooking.orderId)) {
-          myOrders.push(newBooking.orderId);
-        }
-        localStorage.setItem('mochimoon_my_orders', JSON.stringify(myOrders));
-      } catch (err) {
-        console.warn('Booking save error', err);
-      }
-
-      saveCloudNewBooking(newBooking);
-
-      renderBookedList();
-      refreshAvailabilityUI();
-      if (typeof renderInvoiceNotifications === 'function') {
-        renderInvoiceNotifications(true);
-      }
-      playSuccessChime();
-
-      // Reset CCCD state cho các lượt tiếp theo
-      resetCccdUploads();
-
-      // Chuyển qua bước thanh toán nhưng vẫn ở trang đặt thuê đồ!
-      showPaymentStep(newBooking);
+        duration: dateVal ? duration : '',
+        price: pricing.totalToPayFormatted
+      });
     });
   }
 
-  // Setup Payment Panel Action Buttons & Copy Functions
-  initPaymentActions();
+  // Setup Facebook Handoff & Copy Actions
+  initFacebookHandoffActions();
 }
 
 function getRentalPricing(characterName, duration, size) {
@@ -3655,27 +3683,20 @@ function getRentalPricing(characterName, duration, size) {
   };
 }
 
-let bankPollingTimer = null;
-
-function showPaymentStep(booking) {
+function showFacebookHandoffStep(booking) {
   const form = document.getElementById('bookingForm');
-  const paymentPanel = document.getElementById('bookingPaymentPanel');
+  const handoffPanel = document.getElementById('bookingPaymentPanel');
   const invoicePanel = document.getElementById('bookingInvoicePanel');
   const stepPill1 = document.getElementById('stepPill1');
   const stepPill2 = document.getElementById('stepPill2');
-  const stepPill3 = document.getElementById('stepPill3');
   const stepConnector1 = document.getElementById('stepConnector1');
-  const stepConnector2 = document.getElementById('stepConnector2');
 
-  if (!paymentPanel || !booking) return;
+  if (!handoffPanel || !booking) return;
 
   appState.currentPaymentBooking = booking;
 
-  // Clean Order Code for Transfer
   const cleanCode = (booking.orderId || ('MC' + booking.id)).replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-  const transferContent = `THUEDO ${cleanCode}`;
 
-  // Fill in order details
   const orderIdEl = document.getElementById('payOrderId');
   if (orderIdEl) orderIdEl.textContent = booking.orderId || '#' + cleanCode;
 
@@ -3703,7 +3724,7 @@ function showPaymentStep(booking) {
     if (noteRow) noteRow.style.display = 'none';
   }
 
-  // Update CCCD status in bill
+  // Update CCCD status in summary
   const payCccdStatus = document.getElementById('payCccdStatus');
   if (payCccdStatus) {
     const hasFront = Boolean(booking.cccdFront);
@@ -3730,7 +3751,7 @@ function showPaymentStep(booking) {
         openCccdLightbox(src, `🪪 Ảnh ${label} CCCD - ${escapeHtml(booking.customerName || '')}`);
       });
     } else {
-      payCccdStatus.innerHTML = `<span style="color:#94a3b8; font-style:italic;">Chưa đính kèm (mang CCCD gốc / cọc tiền khi lấy đồ)</span>`;
+      payCccdStatus.innerHTML = `<span style="color:#94a3b8; font-style:italic;">Trao đổi thêm qua Facebook với shop</span>`;
     }
   }
 
@@ -3739,7 +3760,7 @@ function showPaymentStep(booking) {
   if (payRentPriceEl) payRentPriceEl.textContent = pricing.rentPriceFormatted;
 
   const payDepositDescEl = document.getElementById('payDepositDesc');
-  if (payDepositDescEl) payDepositDescEl.textContent = pricing.depositDesc || 'Cọc Thẻ học sinh / CCCD (hoặc cọc 200.000đ khi nhận đồ)';
+  if (payDepositDescEl) payDepositDescEl.textContent = 'Thỏa thuận trực tiếp qua inbox Facebook với shop';
 
   const payDeliveryVal = document.getElementById('payDeliveryVal');
   if (payDeliveryVal) {
@@ -3753,62 +3774,34 @@ function showPaymentStep(booking) {
   const payTotalAmountEl = document.getElementById('payTotalAmount');
   if (payTotalAmountEl) payTotalAmountEl.textContent = pricing.totalToPayFormatted;
 
-  const bankTransferAmountEl = document.getElementById('bankTransferAmount');
-  if (bankTransferAmountEl) bankTransferAmountEl.textContent = pricing.totalToPayFormatted;
-
-  // Bank Info MB Bank 0377193835 - DUONG NAM PHONG
-  const bankAccEl = document.getElementById('bankAccNumber');
-  if (bankAccEl) bankAccEl.textContent = '0377193835';
-
-  const bankOwnerEl = document.getElementById('bankAccOwner');
-  if (bankOwnerEl) bankOwnerEl.textContent = 'DUONG NAM PHONG';
-
-  const bankContentEl = document.getElementById('bankTransferContent');
-  if (bankContentEl) bankContentEl.textContent = transferContent;
-
-  const noticeCodeEl = document.getElementById('noticeOrderCode');
-  if (noticeCodeEl) noticeCodeEl.textContent = transferContent;
-
-  // VietQR Dynamic Image & Rem Anime Canvas Generator
-  const qrUrl = `https://img.vietqr.io/image/MB-0377193835-qr_only.png?amount=${pricing.totalToPay}&addInfo=${encodeURIComponent(transferContent)}&accountName=DUONG%20NAM%20PHONG`;
-  const vietQrImg = document.getElementById('vietQrImg');
-  if (vietQrImg) {
-    vietQrImg.src = qrUrl;
-  }
-  // Render VietQR lên khung Rem Anime bằng HTML5 Canvas siêu chuẩn xác & đồng bộ màu anime
-  renderRemVietQrCanvas(qrUrl);
-
-  const qrScanHint = document.getElementById('qrScanHint');
-  if (qrScanHint) {
-    qrScanHint.textContent = '⚡ Quét mã VietQR tự động điền sẵn số tiền và nội dung đơn';
-  }
-
-  // Reset Confirmation Button State
-  const confirmBtn = document.getElementById('btnConfirmPaid');
-  if (confirmBtn) {
-    confirmBtn.disabled = false;
-    confirmBtn.innerHTML = '<span>✨ Tôi Đã Chuyển Khoản Thành Công ➔ Xem Hóa Đơn & Thông Tin</span>';
-  }
   const statusBadge = document.getElementById('payStatusBadge');
   if (statusBadge) {
     statusBadge.className = 'pay-status-pill';
-    statusBadge.textContent = '⏳ Chờ thanh toán';
+    statusBadge.textContent = '💬 Chờ chốt qua Facebook';
   }
 
-  // Reset Live Listener Banner
-  const listenBanner = document.getElementById('bankAutoListenBanner');
-  const listenTitle = document.getElementById('listenTitle');
-  const listenSub = document.getElementById('listenSub');
-  if (listenBanner) listenBanner.classList.remove('approved');
-  if (listenTitle) listenTitle.textContent = '🔄 Hệ thống đang chờ ngân hàng MB Bank báo nhận tiền...';
-  if (listenSub) listenSub.innerHTML = `Khi tài khoản <strong>0377193835</strong> nhận được tiền đúng cú pháp, đơn hàng sẽ <strong>TỰ ĐỘNG DUYỆT</strong> ngay lập tức!`;
+  const fbMsg = buildFacebookBookingMessage(booking.character, {
+    orderId: booking.orderId || '#' + cleanCode,
+    size: booking.size,
+    date: booking.date,
+    returnDate: booking.returnDate,
+    duration: booking.duration,
+    price: pricing.totalToPayFormatted,
+    deliveryAddress: booking.deliveryAddress,
+    customerName: booking.customerName,
+    phone: booking.phone,
+    note: booking.note
+  });
 
-  // Switch View: Hide Form & Invoice, Show Payment Step
+  const fbPreview = document.getElementById('fbMessagePreview');
+  if (fbPreview) {
+    fbPreview.textContent = fbMsg;
+  }
+
   if (form) form.style.display = 'none';
   if (invoicePanel) invoicePanel.classList.add('hidden');
-  paymentPanel.classList.remove('hidden');
+  handoffPanel.classList.remove('hidden');
 
-  // Steps Progress Bar Update
   if (stepPill1) {
     stepPill1.classList.remove('active');
     stepPill1.classList.add('completed');
@@ -3817,109 +3810,20 @@ function showPaymentStep(booking) {
     stepPill2.classList.add('active');
     stepPill2.classList.remove('completed');
   }
-  if (stepPill3) {
-    stepPill3.classList.remove('active');
-    stepPill3.classList.remove('completed');
-  }
   if (stepConnector1) {
     stepConnector1.classList.add('active');
   }
-  if (stepConnector2) {
-    stepConnector2.classList.remove('active');
-  }
 
-  // Scroll smoothly into view
   document.getElementById('bookingStepsBar')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-  // Start live bank payment listener
-  startBankPaymentPolling(booking, cleanCode);
-}
-
-function startBankPaymentPolling(booking, cleanCode) {
-  if (bankPollingTimer) {
-    clearInterval(bankPollingTimer);
-    bankPollingTimer = null;
-  }
-
-  const orderKey = cleanCode || (booking.orderId || '').replace(/[^a-zA-Z0-9]/g, '');
-
-  bankPollingTimer = setInterval(async () => {
-    try {
-      const res = await fetch(`/api/check-payment?orderId=${encodeURIComponent(orderKey)}`);
-      if (!res.ok) return;
-      const data = await res.json();
-      if (data && data.paid) {
-        clearInterval(bankPollingTimer);
-        bankPollingTimer = null;
-        onBankPaymentApproved(booking, data.transaction);
-      }
-    } catch (err) {
-      // Polling network retry silently
-    }
-  }, 2500);
-}
-
-function onBankPaymentApproved(booking, txData) {
-  const listenBanner = document.getElementById('bankAutoListenBanner');
-  const listenTitle = document.getElementById('listenTitle');
-  const listenSub = document.getElementById('listenSub');
-  const statusBadge = document.getElementById('payStatusBadge');
-  const confirmBtn = document.getElementById('btnConfirmPaid');
-
-  if (listenBanner) listenBanner.classList.add('approved');
-  if (listenTitle) listenTitle.innerHTML = '🎉 TÀI KHOẢN MB BANK ĐÃ NHẬN TIỀN THÀNH CÔNG!';
-  if (listenSub) {
-    const timeStr = txData?.time || 'Vừa xong';
-    listenSub.innerHTML = `Hệ thống đã khớp lệnh biến động số dư lúc ${timeStr}. Đơn hàng <strong>${escapeHtml(booking.orderId)}</strong> đã được <strong>TỰ ĐỘNG DUYỆT HOÀN TẤT</strong>! 💕`;
-  }
-
-  if (statusBadge) {
-    statusBadge.className = 'pay-status-pill paid';
-    statusBadge.textContent = '✅ Đã tự động duyệt qua MB Bank';
-  }
-
-  if (confirmBtn) {
-    confirmBtn.disabled = true;
-    confirmBtn.innerHTML = '<span>✅ Đã Tự Động Duyệt Thành Công</span>';
-  }
-
-  // Update State & LocalStorage
-  booking.status = 'Đã thanh toán (Tự động duyệt qua MB Bank) 🌸';
-  const found = appState.bookings.find(b => b.id === booking.id || b.orderId === booking.orderId);
-  if (found) {
-    found.status = 'Đã thanh toán (Tự động duyệt qua MB Bank) 🌸';
-  }
-  try {
-    localStorage.setItem('mochimoon_bookings', JSON.stringify(appState.bookings));
-  } catch (e) { }
-
-  saveCloudBookings(appState.bookings);
-  renderBookedList();
-  refreshAvailabilityUI();
-  if (typeof renderInvoiceNotifications === 'function') {
-    renderInvoiceNotifications(true);
-  }
-  playSuccessChime();
-  playLofiMelody();
-
-  // TỰ ĐỘNG CHUYỂN QUA TIẾP PHẦN THÔNG TIN & HÓA ĐƠN (KHÔNG BỊ ALERT CHẶN)
-  showInvoiceStep(booking, txData);
 }
 
 function showInvoiceStep(booking, txData) {
-  if (bankPollingTimer) {
-    clearInterval(bankPollingTimer);
-    bankPollingTimer = null;
-  }
-
   const form = document.getElementById('bookingForm');
   const paymentPanel = document.getElementById('bookingPaymentPanel');
   const invoicePanel = document.getElementById('bookingInvoicePanel');
   const stepPill1 = document.getElementById('stepPill1');
   const stepPill2 = document.getElementById('stepPill2');
-  const stepPill3 = document.getElementById('stepPill3');
   const stepConnector1 = document.getElementById('stepConnector1');
-  const stepConnector2 = document.getElementById('stepConnector2');
 
   if (!invoicePanel || !booking) return;
 
@@ -4043,14 +3947,14 @@ function showInvoiceStep(booking, txData) {
 
   const cleanCode = (booking.orderId || '').replace(/[^a-zA-Z0-9]/g, '');
   const invBarcodeTextEl = document.getElementById('invBarcodeText');
-  if (invBarcodeTextEl) invBarcodeTextEl.textContent = `MOCHYMOON-${cleanCode}-PAID-MBBANK-0377193835`;
+  if (invBarcodeTextEl) invBarcodeTextEl.textContent = `MOCHIMOON-${cleanCode}`;
 
-  // 2. Tự động chuyển giao diện: Ẩn thanh toán, Hiện thông tin & Hóa đơn
+  // 2. Tự động chuyển giao diện: Ẩn bước Facebook, Hiện thông tin & Hóa đơn
   if (form) form.style.display = 'none';
   if (paymentPanel) paymentPanel.classList.add('hidden');
   invoicePanel.classList.remove('hidden');
 
-  // 3. Cập nhật thanh tiến trình 3 bước
+  // 3. Cập nhật thanh tiến trình
   if (stepPill1) {
     stepPill1.classList.remove('active');
     stepPill1.classList.add('completed');
@@ -4059,15 +3963,8 @@ function showInvoiceStep(booking, txData) {
     stepConnector1.classList.add('active');
   }
   if (stepPill2) {
-    stepPill2.classList.remove('active');
-    stepPill2.classList.add('completed');
-  }
-  if (stepConnector2) {
-    stepConnector2.classList.add('active');
-  }
-  if (stepPill3) {
-    stepPill3.classList.add('active');
-    stepPill3.classList.remove('completed');
+    stepPill2.classList.add('active');
+    stepPill2.classList.remove('completed');
   }
 
   // 4. Cuộn mượt mà lên đầu bảng tiến trình
@@ -4090,19 +3987,12 @@ function triggerPetalBurst() {
 }
 
 function showBookingFormStep() {
-  if (bankPollingTimer) {
-    clearInterval(bankPollingTimer);
-    bankPollingTimer = null;
-  }
-
   const form = document.getElementById('bookingForm');
   const paymentPanel = document.getElementById('bookingPaymentPanel');
   const invoicePanel = document.getElementById('bookingInvoicePanel');
   const stepPill1 = document.getElementById('stepPill1');
   const stepPill2 = document.getElementById('stepPill2');
-  const stepPill3 = document.getElementById('stepPill3');
   const stepConnector1 = document.getElementById('stepConnector1');
-  const stepConnector2 = document.getElementById('stepConnector2');
 
   if (paymentPanel) paymentPanel.classList.add('hidden');
   if (invoicePanel) invoicePanel.classList.add('hidden');
@@ -4116,239 +4006,50 @@ function showBookingFormStep() {
     stepPill2.classList.remove('active');
     stepPill2.classList.remove('completed');
   }
-  if (stepPill3) {
-    stepPill3.classList.remove('active');
-    stepPill3.classList.remove('completed');
-  }
   if (stepConnector1) {
     stepConnector1.classList.remove('active');
-  }
-  if (stepConnector2) {
-    stepConnector2.classList.remove('active');
   }
 
   document.getElementById('bookingStepsBar')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-function initPaymentActions() {
-  // 1. Nút "Tôi Đã Chuyển Khoản" - BẮT BUỘC ĐỐI SOÁT GIAO DỊCH THẬT TỪ NGÂN HÀNG
-  const btnConfirmPaid = document.getElementById('btnConfirmPaid');
-  if (btnConfirmPaid) {
-    btnConfirmPaid.addEventListener('click', async () => {
-      const current = appState.currentPaymentBooking;
-      if (!current) return;
-
-      btnConfirmPaid.disabled = true;
-      const originalHtml = btnConfirmPaid.innerHTML;
-      btnConfirmPaid.innerHTML = '<span>⏳ Đang đối soát giao dịch với MB Bank / SePay...</span>';
-
-      const cleanCode = (current.orderId || ('MC' + current.id)).replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-      try {
-        const res = await fetch(`/api/check-payment?orderId=${encodeURIComponent(cleanCode)}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.paid) {
-            showToast('🎉 Đã xác minh nhận tiền thành công từ tài khoản ngân hàng!', 'success');
-            onBankPaymentApproved(current, data.transaction);
-            return;
-          }
-        }
-      } catch (e) {
-        console.warn('Check payment error:', e);
-      }
-
-      // 🛡️ BẢO VỆ CHỐNG GIAN LẬN: TUYỆT ĐỐI KHÔNG DUYỆT NẾU TÀI KHOẢN CHƯA THỰC NHẬN ĐƯỢC TIỀN!
-      btnConfirmPaid.disabled = false;
-      btnConfirmPaid.innerHTML = originalHtml;
-      showToast('❌ Hệ thống chưa tìm thấy giao dịch chuyển khoản cho đơn ' + (current.orderId || cleanCode) + '. Vui lòng kiểm tra lại bạn đã chuyển khoản đúng số tiền và nội dung chưa, hoặc đợi 5-10 giây để ngân hàng gửi thông báo nhé!', 'warning');
-    });
-  }
-
-  // 2. Nút "⚡ Kiểm Tra Lại Giao Dịch Ngay (Khớp Lệnh Tự Động)"
-  const btnSimulate = document.getElementById('btnSimulatePayment');
-  if (btnSimulate) {
-    btnSimulate.addEventListener('click', async () => {
-      const current = appState.currentPaymentBooking;
-      if (!current) {
-        showToast('Vui lòng tạo một đơn thuê trước!', 'warning');
-        return;
-      }
-
-      btnSimulate.disabled = true;
-      const originalText = btnSimulate.innerHTML;
-      btnSimulate.innerHTML = '⏳ Đang quét SePay...';
-
-      const cleanCode = (current.orderId || ('MC' + current.id)).replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-      try {
-        const res = await fetch(`/api/check-payment?orderId=${encodeURIComponent(cleanCode)}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.paid) {
-            showToast('🎉 Đã tìm thấy giao dịch ngân hàng khớp lệnh!', 'success');
-            onBankPaymentApproved(current, data.transaction);
-            return;
-          }
-        }
-
-        // Nếu admin đang đăng nhập và chưa tìm thấy giao dịch thật, cho phép duyệt thủ công
-        if (appState.isAdmin) {
-          const confirmAdmin = confirm('Chưa thấy giao dịch từ SePay. Bạn có muốn duyệt thủ công với quyền Admin?');
-          if (confirmAdmin) {
-            const approveRes = await fetch('/api/admin-approve', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', ...getAdminHeaders() },
-              body: JSON.stringify({
-                orderId: current.orderId,
-                amount: current.pricing?.totalToPay || 150000,
-                note: 'Admin manual approval'
-              })
-            });
-            const approveData = await approveRes.json();
-            if (approveData.success) {
-              onBankPaymentApproved(current, { time: new Date().toLocaleString('vi-VN'), gateway: 'Admin' });
-              return;
-            }
-          }
-        }
-
-        showToast('⏳ Chưa thấy giao dịch mới trên ngân hàng MB Bank. Nếu bạn vừa chuyển, hãy đợi khoảng 5-10 giây rồi bấm lại nhé!', 'info');
-      } catch (err) {
-        console.warn('Simulate/check error:', err);
-        showToast('Không thể kết nối đến máy chủ kiểm tra thanh toán', 'error');
-      } finally {
-        setTimeout(() => {
-          btnSimulate.disabled = false;
-          btnSimulate.innerHTML = originalText;
-        }, 1500);
-      }
-    });
-  }
-
-  // 2.5 Nút "Mở Trang Thanh Toán Cổng SePay (pay.sepay.vn)"
-  const btnPayGateway = document.getElementById('btnPayWithSepayGateway');
-  if (btnPayGateway) {
-    btnPayGateway.addEventListener('click', async () => {
-      const current = appState.currentPaymentBooking;
-      if (!current) {
-        showToast('Vui lòng tạo một đơn thuê trước!', 'warning');
-        return;
-      }
-
-      btnPayGateway.disabled = true;
-      const originalText = btnPayGateway.innerHTML;
-      btnPayGateway.innerHTML = '<span>⏳ Đang tạo phiên thanh toán SePay...</span>';
-
-      try {
-        const cleanCode = (current.orderId || ('MC' + current.id)).replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-        const res = await fetch('/api/sepay-checkout', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            orderId: current.orderId || ('#MC-' + cleanCode),
-            amount: current.pricing?.totalToPay || 150000,
-            description: `Thue do cosplay ${current.character || ''} ${current.orderId || cleanCode}`.trim()
-          })
-        });
-
-        if (!res.ok) {
-          const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.error || 'Lỗi kết nối cổng SePay');
-        }
-
-        const data = await res.json();
-        if (data.checkoutUrl && data.fields) {
-          showToast('Đang chuyển hướng sang cổng thanh toán SePay...', 'success');
-          // Tạo hidden form và submit POST sang https://pay.sepay.vn/v1/checkout/init
-          const form = document.createElement('form');
-          form.method = 'POST';
-          form.action = data.checkoutUrl;
-          for (const [key, val] of Object.entries(data.fields)) {
-            const input = document.createElement('input');
-            input.type = 'hidden';
-            input.name = key;
-            input.value = val;
-            form.appendChild(input);
-          }
-          document.body.appendChild(form);
-          form.submit();
-          return;
-        } else {
-          throw new Error('Dữ liệu phiên thanh toán không hợp lệ');
-        }
-      } catch (err) {
-        console.error('SePay gateway error:', err);
-        showToast('Không thể mở cổng SePay: ' + err.message, 'error');
-        btnPayGateway.disabled = false;
-        btnPayGateway.innerHTML = originalText;
-      }
-    });
-  }
-
-  // 3. QR Switcher Tabs (Cinnamoroll Shop QR vs Dynamic VietQR)
-  const tabQrCustom = document.getElementById('tabQrCustom');
-  const tabQrVietqr = document.getElementById('tabQrVietqr');
-  const customQrImg = document.getElementById('customQrCardImg');
-  const vietQrImg = document.getElementById('vietQrImg');
-  const qrScanHint = document.getElementById('qrScanHint');
-
-  if (tabQrCustom && tabQrVietqr) {
-    tabQrCustom.addEventListener('click', () => {
-      tabQrCustom.classList.add('active');
-      tabQrVietqr.classList.remove('active');
-      customQrImg?.classList.remove('hidden');
-      vietQrImg?.classList.add('hidden');
-      if (qrScanHint) qrScanHint.textContent = '🐰 Quét mã thẻ QR chính chủ DUONG NAM PHONG (MB Bank)';
-      playChime(520);
-    });
-
-    tabQrVietqr.addEventListener('click', () => {
-      tabQrVietqr.classList.add('active');
-      tabQrCustom.classList.remove('active');
-      vietQrImg?.classList.remove('hidden');
-      customQrImg?.classList.add('hidden');
-      if (qrScanHint) qrScanHint.textContent = '⚡ Quét mã VietQR tự động điền sẵn số tiền và nội dung đơn';
-      playChime(580);
-    });
-  }
-
-  // 4. Webhook Guide Modal
-  const guideModal = document.getElementById('webhookGuideModal');
-  const btnOpenGuide = document.getElementById('btnOpenWebhookGuide');
-  const closeGuideBtn = document.getElementById('closeWebhookGuideBtn');
-  const closeGuideBtn2 = document.getElementById('closeWebhookGuideBtn2');
-  const copyWebhookBtn = document.getElementById('btnCopyWebhookUrl');
-
-  if (btnOpenGuide && guideModal) {
-    btnOpenGuide.addEventListener('click', () => {
-      guideModal.classList.remove('hidden');
-      playChime(600);
-    });
-  }
-
-  [closeGuideBtn, closeGuideBtn2].forEach(btn => {
-    btn?.addEventListener('click', () => {
-      guideModal?.classList.add('hidden');
-    });
-  });
-
-  if (guideModal) {
-    guideModal.addEventListener('click', (e) => {
-      if (e.target === guideModal) guideModal.classList.add('hidden');
-    });
-  }
-
-  if (copyWebhookBtn) {
-    copyWebhookBtn.addEventListener('click', () => {
-      const urlText = `${window.location.origin}/api/webhook/bank`;
-      navigator.clipboard.writeText(urlText).then(() => {
-        copyWebhookBtn.textContent = '✓ Đã chép URL';
+function initFacebookHandoffActions() {
+  // 1. Nút Sao chép tin nhắn gửi shop qua Facebook
+  const btnCopyFb = document.getElementById('btnCopyFbMessage');
+  if (btnCopyFb) {
+    btnCopyFb.addEventListener('click', () => {
+      const text = document.getElementById('fbMessagePreview')?.textContent || '';
+      if (!text) return;
+      navigator.clipboard.writeText(text).then(() => {
+        const orig = btnCopyFb.textContent;
+        btnCopyFb.textContent = '✓ Đã chép';
+        btnCopyFb.classList.add('copied');
         playChime(680);
-        setTimeout(() => { copyWebhookBtn.textContent = '📋 Copy URL'; }, 2000);
+        setTimeout(() => {
+          btnCopyFb.textContent = orig;
+          btnCopyFb.classList.remove('copied');
+        }, 1800);
+      }).catch(() => {
+        prompt('Sao chép tin nhắn gửi shop:', text);
       });
     });
   }
 
-  // 5. Nút "Đặt Thêm Lịch Mới / Chỉnh Sửa"
+  // 2. Nút Mở lại Messenger cũng tự copy sẵn nội dung
+  const btnOpenFb = document.getElementById('btnOpenFbMessenger');
+  if (btnOpenFb) {
+    btnOpenFb.addEventListener('click', () => {
+      const text = document.getElementById('fbMessagePreview')?.textContent || '';
+      if (text && navigator.clipboard) {
+        navigator.clipboard.writeText(text).catch(() => { });
+      }
+      if (typeof showToast === 'function') {
+        showToast('💬 Đã chép sẵn thông tin đơn — bạn chỉ cần Dán vào khung chat Messenger nhé!', 'success');
+      }
+    });
+  }
+
+  // 3. Nút "Chọn Lại Đồ / Đổi Thông Tin"
   const btnBack = document.getElementById('btnBackToBooking');
   if (btnBack) {
     btnBack.addEventListener('click', () => {
@@ -4363,44 +4064,25 @@ function initPaymentActions() {
     });
   }
 
-  // 6. Click chuyển qua lại giữa các bước tiến trình
+  // 4. Click chuyển qua lại giữa 2 bước tiến trình
   document.getElementById('stepPill1')?.addEventListener('click', () => {
     showBookingFormStep();
   });
   document.getElementById('stepPill2')?.addEventListener('click', () => {
     if (appState.currentPaymentBooking) {
-      showPaymentStep(appState.currentPaymentBooking);
+      showFacebookHandoffStep(appState.currentPaymentBooking);
     } else {
       const pending = (appState.bookings || []).find(b => b.status && b.status.includes('Chờ'));
       if (pending) {
         appState.currentPaymentBooking = pending;
-        showPaymentStep(pending);
+        showFacebookHandoffStep(pending);
       } else {
-        alert('Hiện tại chưa có đơn hàng nào đang chờ thanh toán cọc nhé! 🌸');
+        showToast('Hãy chọn trang phục và bấm Chốt Đồ để nhắn Facebook với shop nhé! 🌸', 'info');
       }
     }
   });
 
-  document.getElementById('stepPill3')?.addEventListener('click', () => {
-    const current = appState.currentPaymentBooking;
-    if (current && isMyOrder(current.orderId) && (current.status || '').includes('Đã')) {
-      showInvoiceStep(current);
-    } else {
-      // Chỉ tìm đơn ĐÃ THANH TOÁN do chính người dùng này đặt (isMyOrder)
-      const myPaid = (appState.bookings || []).find(b =>
-        isMyOrder(b.orderId) && ((b.status || '').includes('Đã') || (b.status || '').includes('duyệt'))
-      );
-      if (myPaid) {
-        showInvoiceStep(myPaid);
-      } else if (appState.isAdmin && appState.bookings && appState.bookings.length > 0) {
-        showInvoiceStep(appState.bookings[0]);
-      } else {
-        alert('Bạn chưa có đơn hàng nào hoàn tất thanh toán để xem hóa đơn nhé! 🌸');
-      }
-    }
-  });
-
-  // Nút In Hóa Đơn & Thuê Thêm Đơn Khác trên trang Hóa Đơn (Bước 3)
+  // 5. Nút In Hóa Đơn & Thuê Thêm Đơn Khác (nếu xem từ admin/lịch sử)
   document.getElementById('btnPrintInvoice')?.addEventListener('click', () => {
     window.print();
   });
@@ -4415,214 +4097,6 @@ function initPaymentActions() {
     if (noteInput) noteInput.value = '';
     showBookingFormStep();
   });
-
-  // 7. Copy Buttons
-  function setupCopyBtn(btnId, targetFn) {
-    const btn = document.getElementById(btnId);
-    if (!btn) return;
-    btn.addEventListener('click', () => {
-      const text = targetFn();
-      if (!text) return;
-      navigator.clipboard.writeText(text).then(() => {
-        const orig = btn.textContent;
-        btn.textContent = '✓ Đã chép';
-        btn.classList.add('copied');
-        playChime(680);
-        setTimeout(() => {
-          btn.textContent = orig;
-          btn.classList.remove('copied');
-        }, 1800);
-      }).catch(() => {
-        prompt('Sao chép nội dung:', text);
-      });
-    });
-  }
-
-  setupCopyBtn('btnCopyAcc', () => document.getElementById('bankAccNumber')?.textContent.trim() || '0377193835');
-  setupCopyBtn('btnCopyAmount', () => {
-    const txt = document.getElementById('bankTransferAmount')?.textContent || '';
-    return txt.replace(/[^0-9]/g, '');
-  });
-  setupCopyBtn('btnCopyContent', () => document.getElementById('bankTransferContent')?.textContent.trim() || '');
-
-  // 8. Tải mã QR Canvas và đổi kiểu hiển thị
-  const btnDownloadQr = document.getElementById('btnDownloadQr');
-  if (btnDownloadQr) {
-    btnDownloadQr.addEventListener('click', () => {
-      const canvas = document.getElementById('remQrCanvas');
-      if (!canvas) return;
-      try {
-        const dataUrl = canvas.toDataURL('image/png');
-        const link = document.createElement('a');
-        const orderCode = document.getElementById('noticeOrderCode')?.textContent.trim() || 'MC-ORDER';
-        link.download = `mochimoon-rem-qr-${orderCode.replace(/[^a-zA-Z0-9_-]/g, '')}.png`;
-        link.href = dataUrl;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      } catch (err) {
-        console.warn('Lỗi tải ảnh:', err);
-      }
-    });
-  }
-
-  const btnToggleQrStyle = document.getElementById('btnToggleQrStyle');
-  if (btnToggleQrStyle) {
-    btnToggleQrStyle.addEventListener('click', () => {
-      currentRemQrStyle = (currentRemQrStyle === 'softwhite') ? 'transparent' : 'softwhite';
-      renderRemVietQrCanvas(currentVietQrUrl);
-      btnToggleQrStyle.textContent = (currentRemQrStyle === 'transparent') ? '🎨 Kiểu: Trong suốt' : '🎨 Kiểu: Nền sáng';
-    });
-  }
-
-  // Khởi tạo Canvas ban đầu với ảnh mặc định
-  renderRemVietQrCanvas('assets/qr_snowy_shoppu.jpg');
-}
-
-// ============================================================================
-// REM ANIME VIETQR CANVAS RENDERER & COLOR SYNCHRONIZER
-// ============================================================================
-let currentRemQrStyle = 'softwhite'; // 'softwhite' | 'transparent'
-let currentVietQrUrl = '';
-
-/**
- * Tự động căn chỉnh và render mã QR vào khung tranh Rem Anime bằng HTML5 Canvas:
- * 1. Tọa độ 4 góc chuẩn xác trong ảnh 1024x1024:
- *    Ô caro ảnh mẫu: Top-Left (614, 381), Bottom-Right (991, 757) (kích thước 377x376).
- *    Đệm lề an toàn 14px: x: 628, y: 395, width: 349, height: 348.
- * 2. Đồng bộ hóa màu sắc anime:
- *    - Các điểm đen mã QR -> Xanh Navy Rem Anime cao cấp: RGB(22, 54, 98) / #163662.
- *    - Nền trắng mã QR -> Trắng pastel êm dịu RGB(248, 252, 255) hoặc Trong suốt lộ lưới caro Rem.
- *    - Giữ nguyên sắc đỏ nhận diện logo VietQR ở tâm.
- */
-async function renderRemVietQrCanvas(vietQrUrl, forceStyle) {
-  const canvas = document.getElementById('remQrCanvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-
-  if (forceStyle) currentRemQrStyle = forceStyle;
-  if (vietQrUrl) currentVietQrUrl = vietQrUrl;
-
-  canvas.width = 1024;
-  canvas.height = 1024;
-
-  // 1. Tải ảnh mẫu Rem Anime
-  const bgImg = new Image();
-  bgImg.crossOrigin = 'anonymous';
-  bgImg.src = 'assets/qr_rem_bg.jpg';
-  await new Promise((resolve) => {
-    if (bgImg.complete && bgImg.naturalWidth > 0) return resolve();
-    bgImg.onload = resolve;
-    bgImg.onerror = resolve;
-  });
-
-  // Vẽ nền ảnh Rem
-  ctx.clearRect(0, 0, 1024, 1024);
-  if (bgImg.naturalWidth > 0) {
-    ctx.drawImage(bgImg, 0, 0, 1024, 1024);
-  }
-
-  const qrSource = currentVietQrUrl || 'assets/qr_snowy_shoppu.jpg';
-  if (!qrSource) return;
-
-  // 2. Tải ảnh VietQR (tự động fallback qua proxy nếu CORS chặn)
-  const loadQrImage = (url) => new Promise((resolve) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);
-    img.onerror = () => {
-      if (url.startsWith('http://') || url.startsWith('https://')) {
-        const proxyImg = new Image();
-        proxyImg.crossOrigin = 'anonymous';
-        proxyImg.onload = () => resolve(proxyImg);
-        proxyImg.onerror = () => resolve(null);
-        proxyImg.src = `/api/vietqr-proxy?url=${encodeURIComponent(url)}`;
-      } else {
-        resolve(null);
-      }
-    };
-    img.src = url;
-  });
-
-  const qrImg = await loadQrImage(qrSource);
-  if (!qrImg) return;
-
-  // 3. Canvas phụ đổi màu điểm ảnh mã QR để đồng bộ sắc thái Rem Anime
-  const offCanvas = document.createElement('canvas');
-  const ow = qrImg.naturalWidth || 490;
-  const oh = qrImg.naturalHeight || 490;
-  offCanvas.width = ow;
-  offCanvas.height = oh;
-  const offCtx = offCanvas.getContext('2d');
-  offCtx.drawImage(qrImg, 0, 0, ow, oh);
-
-  try {
-    const imgData = offCtx.getImageData(0, 0, ow, oh);
-    const data = imgData.data;
-
-    // Vùng logo VietQR ở trung tâm (giữ nguyên sắc đỏ)
-    const cxMin = Math.floor(ow * 0.41);
-    const cxMax = Math.ceil(ow * 0.59);
-    const cyMin = Math.floor(oh * 0.41);
-    const cyMax = Math.ceil(oh * 0.59);
-
-    for (let y = 0; y < oh; y++) {
-      for (let x = 0; x < ow; x++) {
-        const i = (y * ow + x) * 4;
-        const r = data[i];
-        const g = data[i + 1];
-        const b = data[i + 2];
-        const a = data[i + 3];
-
-        if (a === 0) continue;
-
-        // Bỏ qua logo trung tâm
-        if (x >= cxMin && x <= cxMax && y >= cyMin && y <= cyMax) {
-          continue;
-        }
-
-        // Đổi màu các ô mã QR (Dark modules -> Xanh Navy Rem Anime)
-        if (r < 85 && g < 85 && b < 85) {
-          data[i] = 22;     // R
-          data[i + 1] = 54; // G
-          data[i + 2] = 98; // B (#163662)
-          data[i + 3] = 255;
-        }
-        // Đổi màu nền (White -> Nền sáng hoặc Trong suốt)
-        else if (r > 215 && g > 215 && b > 215) {
-          if (currentRemQrStyle === 'transparent') {
-            data[i + 3] = 0; // Trong suốt để lộ lưới caro Rem
-          } else {
-            // Nền trắng pastel êm dịu (92% opacity)
-            data[i] = 248;
-            data[i + 1] = 252;
-            data[i + 2] = 255;
-            data[i + 3] = 235;
-          }
-        }
-      }
-    }
-    offCtx.putImageData(imgData, 0, 0);
-  } catch (err) {
-    console.warn('[RemQR] Canvas recolor CORS warning:', err);
-  }
-
-  // 4. Căn chỉnh chính xác 4 góc vào ô caro của Rem (1024x1024):
-  // Khung caro: x=614, y=381, w=377, h=376.
-  // Đệm an toàn 14px: x=628, y=395, w=349, h=348.
-  const slotX = 628;
-  const slotY = 395;
-  const slotW = 349;
-  const slotH = 348;
-
-  ctx.save();
-  if (typeof ctx.roundRect === 'function') {
-    ctx.beginPath();
-    ctx.roundRect(slotX - 1, slotY - 1, slotW + 2, slotH + 2, 10);
-    ctx.clip();
-  }
-  ctx.drawImage(offCanvas, slotX, slotY, slotW, slotH);
-  ctx.restore();
 }
 
 function calculateReturnDate(startDateStr, durationStr) {
@@ -4692,7 +4166,7 @@ function renderBookedList() {
       <div class="booked-card-title-row">
         <span class="booked-card-char">👘 ${escapeHtml(charShort)}</span>
         <span class="booked-card-status ${isPaid ? 'paid' : (isPending ? 'pending' : '')}">
-          ${isMine && isPending ? '⏳ Đơn của bạn (Chờ cọc)' : escapeHtml(st)}
+          ${isMine && isPending ? '💬 Chờ chốt qua Facebook' : escapeHtml(st)}
         </span>
       </div>
       <div class="booked-card-meta">
@@ -4703,8 +4177,8 @@ function renderBookedList() {
       </div>
       ${isPending && isMine ? `
         <div class="booked-resume-row" style="margin-top: 6px; display:flex; justify-content: flex-end;">
-          <button type="button" class="btn-resume-pay" data-id="${b.id}" style="background: linear-gradient(135deg, #0284c7, #0ea5e9); color: #fff; border:none; border-radius: 12px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 2px 6px rgba(2,132,199,0.25);">
-            💳 Tiếp Tục Thanh Toán ➔
+          <button type="button" class="btn-resume-pay" data-id="${b.id}" style="background: linear-gradient(135deg, #0084ff, #0066cc); color: #fff; border:none; border-radius: 12px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 2px 6px rgba(0,132,255,0.25);">
+            💬 Nhắn Facebook Chốt Đơn ➔
           </button>
         </div>
       ` : ''}
@@ -4719,11 +4193,15 @@ function renderBookedList() {
 
     if (isPending && isMine) {
       item.style.cursor = 'pointer';
-      item.title = 'Bấm để mở lại mã QR tiếp tục thanh toán đơn này';
+      item.title = 'Bấm để nhắn Facebook chốt đơn này với shop';
       item.addEventListener('click', (e) => {
         if (e.target.closest('.btn-quick-returned') || e.target.closest('a')) return;
-        appState.currentPaymentBooking = b;
-        showPaymentStep(b);
+        openFacebookInboxForCostume(charShort, {
+          orderId: b.orderId,
+          size: b.size,
+          date: rentDate,
+          returnDate
+        });
       });
     } else if (isPaid && (isMine || appState.isAdmin)) {
       item.style.cursor = 'pointer';
@@ -4808,15 +4286,15 @@ function renderInvoiceNotifications(isNewAlert = false) {
     const li = document.createElement('li');
     li.className = `notif-item invoice-notif ${!isRead ? 'unread' : ''} ${isPaid ? 'paid' : (isPending ? 'pending' : '')}`;
     li.setAttribute('data-order-id', orderKey);
-    li.title = isPaid ? 'Bấm để mở xem hóa đơn thanh toán' : 'Bấm để tiếp tục thanh toán đơn này';
+    li.title = isPaid ? 'Bấm để mở xem thông tin đơn thuê' : 'Bấm để nhắn Facebook chốt đơn này với shop';
 
     const charShort = String(b.character || b.costume_name || b.costumeName || 'Trang phục').split('(')[0].trim();
     const statusText = isPaid
-      ? 'Đã duyệt thanh toán 100%'
-      : (isPending ? 'Chờ thanh toán cọc' : (b.status || 'Đang thuê'));
+      ? 'Đã xác nhận đơn'
+      : (isPending ? 'Chờ chốt Facebook' : (b.status || 'Đang thuê'));
 
     li.innerHTML = `
-      <span class="notif-badge-icon">${isPaid ? '🧾' : (isPending ? '⏳' : '🌸')}</span>
+      <span class="notif-badge-icon">${isPaid ? '🧾' : (isPending ? '💬' : '🌸')}</span>
       <div class="notif-text">
         <div class="notif-top-meta">
           <strong class="notif-code">${escapeHtml(orderKey)}</strong>
@@ -4827,7 +4305,7 @@ function renderInvoiceNotifications(isNewAlert = false) {
         <p class="notif-char-name">👘 <strong>${escapeHtml(charShort)}</strong> (Size ${escapeHtml(b.size || 'M')})</p>
         <div class="notif-bottom-row">
           <small>🗓️ ${escapeHtml(b.date || 'Hôm nay')}${isMine ? ' • <em>Đơn của bạn</em>' : ''}</small>
-          <span class="notif-view-link">${isPaid ? 'Xem hóa đơn ➔' : 'Tiếp tục cọc ➔'}</span>
+          <span class="notif-view-link">${isPaid ? 'Xem chi tiết ➔' : 'Nhắn Facebook ➔'}</span>
         </div>
       </div>
     `;
@@ -4849,7 +4327,7 @@ function renderInvoiceNotifications(isNewAlert = false) {
       const notifDropdown = document.getElementById('notifDropdown');
       if (notifDropdown) notifDropdown.classList.add('hidden');
 
-      // Hiển thị hóa đơn hoặc bước thanh toán
+      // Hiển thị hóa đơn hoặc chuyển sang tóm tắt chốt đơn Facebook
       if (isPaid) {
         showInvoiceStep(b);
         const invoiceSheet = document.getElementById('printableInvoiceSheet') || document.getElementById('bookingInvoicePanel');
@@ -4857,7 +4335,7 @@ function renderInvoiceNotifications(isNewAlert = false) {
           invoiceSheet.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       } else {
-        showPaymentStep(b);
+        showFacebookHandoffStep(b);
         const payPanel = document.getElementById('bookingPaymentPanel');
         if (payPanel) {
           payPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -5102,7 +4580,7 @@ function initCostumeCatalog() {
       }
 
       if (modalRentNowBtn) {
-        modalRentNowBtn.innerHTML = '<span>👘 Đặt Thuê Ngay Bộ Này</span>';
+        modalRentNowBtn.innerHTML = '<span>💬 Nhắn Facebook Thuê Bộ Này</span>';
         modalRentNowBtn.classList.remove('btn-rent-disabled');
       }
 
@@ -5162,38 +4640,10 @@ function initCostumeCatalog() {
     });
   }
 
-  // Hàm chuyển sang tab đặt lịch và chọn sẵn nhân vật
+  // Khi khách chọn được đồ ➔ Chuyển thẳng sang inbox Facebook Messenger của shop
   function triggerRentCharacter(charName) {
-    const navHealth = document.getElementById('navHealth');
-    if (navHealth) {
-      navHealth.click();
-    }
-
-    const selectChar = document.getElementById('bookingCharacter');
-    if (selectChar && charName) {
-      const targetClean = charName.toLowerCase().split('(')[0].trim();
-      let matchedIndex = -1;
-      for (let i = 0; i < selectChar.options.length; i++) {
-        const optVal = selectChar.options[i].value.toLowerCase().split('(')[0].trim();
-        const optTxt = selectChar.options[i].textContent.toLowerCase().split('(')[0].trim();
-        if (optVal === targetClean || optTxt === targetClean || optVal.includes(targetClean) || targetClean.includes(optVal)) {
-          matchedIndex = i;
-          break;
-        }
-      }
-      if (matchedIndex !== -1) {
-        selectChar.selectedIndex = matchedIndex;
-      }
-      // Kích hoạt sự kiện change để đồng bộ size và kiểm tra trùng lịch
-      selectChar.dispatchEvent(new Event('change'));
-    }
-
-    const bookingCard = document.getElementById('bookingCard');
-    if (bookingCard) {
-      bookingCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-
-    playSuccessChime();
+    const cleanCharName = charName || 'Trang phục Cosplay';
+    openFacebookInboxForCostume(cleanCharName);
   }
 
   // Nút "Đặt Thuê Ngay" trực tiếp trên thẻ

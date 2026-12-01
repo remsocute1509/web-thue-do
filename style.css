@@ -15348,3 +15348,253 @@ body.theme-midnight .ot-notes-wrap strong,
 body.theme-midnight-dark .ot-notes-wrap strong {
   color: #ffffff !important;
 }
+
+
+/* ----------------------------------------------------
+   7. FACEBOOK MESSENGER HANDOFF PANEL (CHỐT ĐƠN QUA INBOX FB)
+   ---------------------------------------------------- */
+.fb-handoff-card {
+  margin-top: 14px;
+}
+
+.fb-msg-preview-box {
+  background: #f8fafc;
+  border: 1.5px dashed #93c5fd;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-top: 10px;
+}
+
+.fb-msg-preview-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.fb-msg-preview-text {
+  margin: 0;
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #334155;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.fb-handoff-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn-open-fb-messenger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 13px 18px;
+  background: linear-gradient(135deg, #0099ff 0%, #0066ff 60%, #a033ff 100%);
+  color: #ffffff !important;
+  text-decoration: none;
+  border: none;
+  border-radius: 14px;
+  font-family: 'Quicksand', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 119, 255, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-open-fb-messenger:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 119, 255, 0.48);
+  color: #ffffff !important;
+}
+
+body.theme-midnight .fb-msg-preview-box,
+body.theme-midnight-dark .fb-msg-preview-box {
+  background: #141022 !important;
+  border-color: rgba(56, 189, 248, 0.45) !important;
+}
+
+body.theme-midnight .fb-msg-preview-head,
+body.theme-midnight-dark .fb-msg-preview-head {
+  color: #f8fafc !important;
+}
+
+body.theme-midnight .fb-msg-preview-text,
+body.theme-midnight-dark .fb-msg-preview-text {
+  color: #e2e8f0 !important;
+}
+
+
+/* ----------------------------------------------------
+   8. PWA INSTALL APP BUTTON & MODAL
+   ---------------------------------------------------- */
+.header-install-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-full);
+  border: 1.5px solid rgba(244, 114, 182, 0.45);
+  background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%);
+  color: #db2777;
+  font-family: 'Quicksand', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(244, 114, 182, 0.18);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.header-install-btn:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 6px 16px rgba(244, 114, 182, 0.3);
+}
+
+.drawer-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.drawer-install-btn {
+  background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%) !important;
+  border-color: rgba(244, 114, 182, 0.5) !important;
+  color: #be185d !important;
+}
+
+.pwa-install-card {
+  max-width: 500px;
+  width: 92%;
+}
+
+.pwa-modal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pwa-modal-app-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  border: 2px solid #f472b6;
+  box-shadow: 0 4px 12px rgba(244, 114, 182, 0.3);
+  flex-shrink: 0;
+}
+
+.pwa-modal-sub {
+  margin: 2px 0 0 0;
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.pwa-install-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pwa-guide-box {
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+.pwa-guide-box.is-recommended {
+  background: #fdf2f8;
+  border-color: #f472b6;
+  box-shadow: 0 4px 14px rgba(244, 114, 182, 0.16);
+}
+
+.pwa-guide-head {
+  font-family: 'Quicksand', sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  color: #1e293b;
+  margin-bottom: 6px;
+}
+
+.pwa-steps-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #334155;
+}
+
+.pwa-kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-weight: 800;
+}
+
+@media (max-width: 640px) {
+  .header-install-btn .hi-text {
+    display: none;
+  }
+  .header-install-btn {
+    padding: 8px 10px;
+  }
+}
+
+body.theme-midnight .header-install-btn,
+body.theme-midnight-dark .header-install-btn {
+  background: rgba(56, 30, 66, 0.9) !important;
+  border-color: rgba(236, 72, 153, 0.5) !important;
+  color: #f9a8d4 !important;
+}
+
+body.theme-midnight .pwa-install-card,
+body.theme-midnight-dark .pwa-install-card {
+  background: #1c172e !important;
+  border: 1.5px solid rgba(168, 85, 247, 0.45) !important;
+  color: #f1f5f9 !important;
+}
+
+body.theme-midnight .pwa-modal-sub,
+body.theme-midnight-dark .pwa-modal-sub {
+  color: #cbd5e1 !important;
+}
+
+body.theme-midnight .pwa-guide-box,
+body.theme-midnight-dark .pwa-guide-box {
+  background: #151124 !important;
+  border-color: rgba(168, 85, 247, 0.35) !important;
+}
+
+body.theme-midnight .pwa-guide-box.is-recommended,
+body.theme-midnight-dark .pwa-guide-box.is-recommended {
+  background: rgba(60, 22, 52, 0.85) !important;
+  border-color: #f472b6 !important;
+}
+
+body.theme-midnight .pwa-guide-head,
+body.theme-midnight-dark .pwa-guide-head {
+  color: #ffffff !important;
+}
+
+body.theme-midnight .pwa-steps-list,
+body.theme-midnight-dark .pwa-steps-list {
+  color: #e2e8f0 !important;
+}
+
+body.theme-midnight .pwa-kbd,
+body.theme-midnight-dark .pwa-kbd {
+  background: #2b2248 !important;
+  border-color: rgba(168, 85, 247, 0.45) !important;
+  color: #ffffff !important;
+}

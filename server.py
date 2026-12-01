@@ -441,6 +441,12 @@ def hash_otp(otp, email):
 
 # ── HTTP Handler ──────────────────────────────────────────────────────────────
 class CustomHTTPRequestHandler(SimpleHTTPRequestHandler):
+    extensions_map = {
+        **SimpleHTTPRequestHandler.extensions_map,
+        '.webmanifest': 'application/manifest+json; charset=utf-8',
+        '.json': 'application/json; charset=utf-8',
+    }
+
     def end_headers(self):
         self.send_header('Accept-Ranges', 'bytes')
         self.send_header('Cache-Control', 'no-cache')

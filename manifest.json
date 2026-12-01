@@ -1,0 +1,44 @@
+{
+  "id": "/",
+  "name": "mochimoon - Thuê Đồ Cosplay",
+  "short_name": "mochimoon",
+  "description": "Tiệm cho thuê trang phục cosplay & phụ kiện mochimoon 🌸 Xem mẫu đồ, bảng giá, lịch trống và nhắn shop nhanh chóng.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#fdf2f8",
+  "theme_color": "#f472b6",
+  "lang": "vi",
+  "categories": ["shopping", "lifestyle"],
+  "icons": [
+    {
+      "src": "/assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Mẫu đồ & Bảng giá",
+      "short_name": "Mẫu đồ",
+      "description": "Xem toàn bộ mẫu cosplay & bảng giá công khai",
+      "url": "/?tab=hobbies",
+      "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Chọn đồ qua Facebook",
+      "short_name": "Thuê đồ",
+      "description": "Chọn set đồ & nhắn tin Messenger shop",
+      "url": "/?tab=health",
+      "icons": [{ "src": "/assets/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

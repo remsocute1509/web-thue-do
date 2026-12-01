@@ -3,10 +3,19 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>mochimoon - Tiệm Thuê Đồ Cosplay & Lịch Hẹn</title>
   <meta name="description"
-    content="Aesthetic pastel dashboard for daily tracking, to-do lists, calendar, and habit management.">
+    content="Tiệm cho thuê trang phục cosplay & phụ kiện mochimoon 🌸 Xem mẫu đồ, bảng giá, lịch trống và nhắn shop nhanh chóng.">
+
+  <!-- PWA / App Mobile Meta Tags (Android & iOS) -->
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#f472b6" id="pwaThemeColorMeta">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="mochimoon">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
 
   <!-- Google Fonts: Quicksand & Nunito -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,7 +24,7 @@
     href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&family=Quicksand:wght@500;600;700;800&display=swap"
     rel="stylesheet">
 
-  <link rel="icon" type="image/png" href="assets/mochiimoon_logo.png">
+  <link rel="icon" type="image/png" href="/assets/icons/icon-192.png">
   <link rel="stylesheet" href="style.css">
 
   <script>
@@ -287,6 +296,13 @@
       <!-- TOP HEADER BAR -->
       <header class="top-header">
         <div class="header-actions">
+          <!-- Nút cài đặt app về điện thoại (PWA) -->
+          <button type="button" class="header-install-btn" id="btnInstallAppHeader"
+            title="Cài đặt ứng dụng mochimoon về điện thoại (Android & iPhone)">
+            <span class="hi-icon">📲</span>
+            <span class="hi-text">Tải App</span>
+          </button>
+
           <!-- Nút tra cứu đơn hàng nhanh cho khách -->
           <button type="button" class="header-tracking-btn" id="btnHeaderTracking" title="Tra cứu tiến độ & mã vận đơn">
             <span class="ht-icon">🔍</span>
@@ -609,10 +625,10 @@
 
                 <!-- CỤM NÚT BẤM KÊU GỌI HÀNH ĐỘNG (CTA) THUÊ ĐỒ TRỰC TIẾP -->
                 <div class="intro-cta-row">
-                  <button type="button" class="btn-intro-cta btn-intro-rent" onclick="window.switchTab('health')"
-                    title="Bấm để vào form đặt lịch thuê đồ ngay">
+                  <button type="button" class="btn-intro-cta btn-intro-rent" onclick="window.switchTab('hobbies')"
+                    title="Bấm để xem mẫu đồ và nhắn Facebook thuê ngay">
                     <span class="cta-pulse-dot"></span>
-                    <span class="cta-text">Đặt Lịch Thuê Đồ Ngay</span>
+                    <span class="cta-text">Chọn Đồ & Nhắn Facebook</span>
                     <span class="cta-arrow">→</span>
                   </button>
                   <button type="button" class="btn-intro-cta btn-intro-catalog" onclick="window.switchTab('hobbies')"
@@ -797,7 +813,7 @@
                     <span>📅 Lịch trống</span>
                   </button>
                   <button type="button" class="catalog-rent-btn" data-char="Himmel (Sousou no Frieren)">
-                    <span>👘 Đặt Thuê Ngay</span>
+                    <span>💬 Thuê Qua Facebook</span>
                   </button>
                 </div>
               </div>
@@ -847,7 +863,7 @@
                     <span>📅 Lịch trống</span>
                   </button>
                   <button type="button" class="catalog-rent-btn" data-char="Frieren (Sousou no Frieren)">
-                    <span>👘 Đặt Thuê Ngay</span>
+                    <span>💬 Thuê Qua Facebook</span>
                   </button>
                 </div>
               </div>
@@ -898,7 +914,7 @@
                     <span>📅 Lịch trống</span>
                   </button>
                   <button type="button" class="catalog-rent-btn" data-char="Kaito Kid">
-                    <span>👘 Đặt Thuê Ngay</span>
+                    <span>💬 Thuê Qua Facebook</span>
                   </button>
                 </div>
               </div>
@@ -947,7 +963,7 @@
                     <span>📅 Lịch trống</span>
                   </button>
                   <button type="button" class="catalog-rent-btn" data-char="Flins">
-                    <span>👘 Đặt Thuê Ngay</span>
+                    <span>💬 Thuê Qua Facebook</span>
                   </button>
                 </div>
               </div>
@@ -998,7 +1014,7 @@
                     <span>📅 Lịch trống</span>
                   </button>
                   <button type="button" class="catalog-rent-btn" data-char="Kinosaki Mei">
-                    <span>👘 Đặt Thuê Ngay</span>
+                    <span>💬 Thuê Qua Facebook</span>
                   </button>
                 </div>
               </div>
@@ -1051,7 +1067,7 @@
                   </button>
                   <button type="button" class="catalog-rent-btn"
                     data-char="Kitagawa Marin Ver Shizuku (My Dress-Up Darling)">
-                    <span>👘 Đặt Thuê Ngay</span>
+                    <span>💬 Thuê Qua Facebook</span>
                   </button>
                 </div>
               </div>
@@ -1101,7 +1117,7 @@
                     <span>📅 Lịch trống</span>
                   </button>
                   <button type="button" class="catalog-rent-btn" data-char="Rem Yukata">
-                    <span>👘 Đặt Thuê Ngay</span>
+                    <span>💬 Thuê Qua Facebook</span>
                   </button>
                 </div>
               </div>
@@ -1150,7 +1166,7 @@
                     <span>📅 Lịch trống</span>
                   </button>
                   <button type="button" class="catalog-rent-btn" data-char="Rem Maid">
-                    <span>👘 Đặt Thuê Ngay</span>
+                    <span>💬 Thuê Qua Facebook</span>
                   </button>
                 </div>
               </div>
@@ -1200,7 +1216,7 @@
                     <span>📅 Lịch trống</span>
                   </button>
                   <button type="button" class="catalog-rent-btn" data-char="Rikka">
-                    <span>👘 Đặt Thuê Ngay</span>
+                    <span>💬 Thuê Qua Facebook</span>
                   </button>
                 </div>
               </div>
@@ -1251,7 +1267,7 @@
                     <span>📅 Lịch trống</span>
                   </button>
                   <button type="button" class="catalog-rent-btn" data-char="Maomao">
-                    <span>👘 Đặt Thuê Ngay</span>
+                    <span>💬 Thuê Qua Facebook</span>
                   </button>
                 </div>
               </div>
@@ -1267,141 +1283,17 @@
           <div class="booking-card-header">
             <div class="booking-title-group">
               <span class="booking-badge">👘 Dịch Vụ Thuê Đồ Cosplay</span>
-              <h2 class="booking-main-title">Đặt Lịch Thuê Đồ mochimoon</h2>
-              <p class="booking-subtitle">Chọn set đồ yêu thích, phụ kiện và ngày hẹn lấy đồ trực tiếp tại tiệm hoặc
-                giao tận nơi</p>
+              <h2 class="booking-main-title">Chọn Đồ & Nhắn Facebook mochimoon</h2>
+              <p class="booking-subtitle">Chọn set đồ yêu thích, xem size & lịch trống rồi chuyển thẳng qua Messenger nhắn shop chốt lịch ngay</p>
             </div>
           </div>
 
           <div class="booking-grid">
-            <!-- Left Column: Steps + Form / Payment Panel -->
+            <!-- Left Column: Costume Selection Form -->
             <div class="booking-left-col">
-              <!-- Step Progress Bar -->
-              <div class="booking-steps-bar" id="bookingStepsBar">
-                <div class="step-pill active" id="stepPill1" title="Bước 1: Điền thông tin thuê đồ">
-                  <span class="step-badge-num">1</span>
-                  <span class="step-text">
-                    <span class="step-text-full">Điền Thông Tin Thuê</span>
-                    <span class="step-text-short">Thông tin</span>
-                  </span>
-                </div>
-                <div class="step-connector" id="stepConnector1"></div>
-                <div class="step-pill" id="stepPill2" title="Bước 2: Thanh toán tiền cọc đồ">
-                  <span class="step-badge-num">2</span>
-                  <span class="step-text">
-                    <span class="step-text-full">Thanh Toán & Cọc</span>
-                    <span class="step-text-short">Đặt cọc</span>
-                  </span>
-                </div>
-                <div class="step-connector" id="stepConnector2"></div>
-                <div class="step-pill" id="stepPill3" title="Bước 3: Xem thông tin & hóa đơn">
-                  <span class="step-badge-num">3</span>
-                  <span class="step-text">
-                    <span class="step-text-full">Thông Tin & Hóa Đơn</span>
-                    <span class="step-text-short">Hóa đơn</span>
-                  </span>
-                </div>
-              </div>
-
-              <!-- STEP 1: Booking Form -->
+              <!-- Booking Form (Chỉ chọn đồ ➔ Qua Messenger ngay, không cần điền thông tin cá nhân) -->
               <form class="booking-form" id="bookingForm">
-                <!-- THÔNG TIN KHÁCH HÀNG (Tên, Số điện thoại, CCCD & Ghi chú) -->
-                <div class="form-row">
-                  <div class="form-group flex-1">
-                    <label class="booking-label" for="customerName">
-                      <span>Họ & Tên khách hàng:</span>
-                    </label>
-                    <input type="text" class="booking-input" id="customerName" placeholder="Nhập tên của bạn..."
-                      required>
-                  </div>
-
-                  <div class="form-group flex-1">
-                    <label class="booking-label" for="customerPhone">
-                      <span>Số điện thoại / Zalo:</span>
-                    </label>
-                    <input type="tel" class="booking-input" id="customerPhone" placeholder="09xx xxx xxx" required>
-                  </div>
-                </div>
-
-                <!-- CHỖ TẢI ẢNH CCCD / GIẤY TỜ TÙY THÂN -->
-                <div class="form-group cccd-upload-group">
-                  <div class="cccd-label-row">
-                    <label class="booking-label">
-                      <span>🪪 Ảnh Căn cước công dân (CCCD):</span>
-                    </label>
-                    <span class="cccd-optional-tag">🌸 Khuyên dùng để tiệm giữ đồ nhanh</span>
-                  </div>
-
-                  <div class="cccd-upload-grid">
-                    <!-- Khung tải Mặt trước CCCD -->
-                    <div class="cccd-card" id="cccdFrontBox" title="Nhấp để tải ảnh Mặt trước CCCD">
-                      <input type="file" id="cccdFrontInput" accept="image/*" class="cccd-hidden-input">
-                      <div class="cccd-empty-state" id="cccdFrontPlaceholder">
-                        <div class="cccd-icon-circle">
-                          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="4" width="18" height="16" rx="3"></rect>
-                            <circle cx="9" cy="10" r="2"></circle>
-                            <line x1="15" y1="8" x2="17" y2="8"></line>
-                            <line x1="15" y1="12" x2="17" y2="12"></line>
-                            <line x1="7" y1="16" x2="17" y2="16"></line>
-                          </svg>
-                        </div>
-                        <strong class="cccd-step-name">Mặt trước CCCD</strong>
-                        <span class="cccd-hint-text">Nhấp để chụp hoặc tải ảnh</span>
-                      </div>
-                      <div class="cccd-preview-state hidden" id="cccdFrontPreviewWrap">
-                        <img id="cccdFrontPreviewImg" src="" alt="Mặt trước CCCD" class="cccd-thumb-img">
-                        <button type="button" class="cccd-btn-del" id="cccdFrontDelBtn"
-                          title="Xóa ảnh và chọn lại">✕</button>
-                        <span class="cccd-badge-side front">Mặt trước ✓</span>
-                        <div class="cccd-compress-badge hidden" id="cccdFrontBadge"></div>
-                      </div>
-                    </div>
-
-                    <!-- Khung tải Mặt sau CCCD -->
-                    <div class="cccd-card" id="cccdBackBox" title="Nhấp để tải ảnh Mặt sau CCCD">
-                      <input type="file" id="cccdBackInput" accept="image/*" class="cccd-hidden-input">
-                      <div class="cccd-empty-state" id="cccdBackPlaceholder">
-                        <div class="cccd-icon-circle">
-                          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="4" width="18" height="16" rx="3"></rect>
-                            <line x1="7" y1="8" x2="17" y2="8"></line>
-                            <line x1="7" y1="12" x2="17" y2="12"></line>
-                            <line x1="7" y1="16" x2="17" y2="16"></line>
-                          </svg>
-                        </div>
-                        <strong class="cccd-step-name">Mặt sau CCCD</strong>
-                        <span class="cccd-hint-text">Nhấp để chụp hoặc tải ảnh</span>
-                      </div>
-                      <div class="cccd-preview-state hidden" id="cccdBackPreviewWrap">
-                        <img id="cccdBackPreviewImg" src="" alt="Mặt sau CCCD" class="cccd-thumb-img">
-                        <button type="button" class="cccd-btn-del" id="cccdBackDelBtn"
-                          title="Xóa ảnh và chọn lại">✕</button>
-                        <span class="cccd-badge-side back">Mặt sau ✓</span>
-                        <div class="cccd-compress-badge hidden" id="cccdBackBadge"></div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="cccd-secure-note">
-                    <span class="secure-icon">🔒</span>
-                    <span><strong>Bảo mật thông tin:</strong> Ảnh CCCD được lưu an toàn, chỉ dùng để đối chiếu xác minh
-                      khi nhận và trả đồ cosplay tại tiệm.</span>
-                  </div>
-                </div>
-
-                <!-- GHI CHÚ THÊM -->
-                <div class="form-group">
-                  <label class="booking-label" for="bookingNote">
-                    <span>Ghi chú thêm:</span>
-                  </label>
-                  <input type="text" class="booking-input" id="bookingNote"
-                    placeholder="Ví dụ: Giữ đồ lấy vào sáng sớm, cần chỉnh eo...">
-                </div>
-
-                <!-- THÔNG TIN THUÊ ĐỒ (Trang phục, Size, Ngày thuê & Thời gian) -->
+                <!-- CHỌN TRANG PHỤC & SIZE -->
                 <div class="form-row">
                   <div class="form-group flex-1">
                     <label class="booking-label" for="bookingCharacter">
@@ -1475,19 +1367,19 @@
                   <div class="form-group flex-1">
                     <div class="booking-label-with-action">
                       <label class="booking-label" for="bookingDateInput">
-                        <span>Ngày thuê (Bắt đầu):</span>
+                        <span>Ngày dự kiến thuê:</span>
                       </label>
                       <button type="button" class="btn-check-avail-inline" id="btnCheckAvailInline"
                         title="Xem bảng lịch trống bộ này">
                         <span>📅 Xem lịch trống</span>
                       </button>
                     </div>
-                    <input type="date" class="booking-input" id="bookingDateInput" required>
+                    <input type="date" class="booking-input" id="bookingDateInput">
                   </div>
 
                   <div class="form-group flex-1">
                     <label class="booking-label" for="bookingDuration">
-                      <span>Thời gian thuê:</span>
+                      <span>Gói thuê:</span>
                     </label>
                     <select class="booking-select" id="bookingDuration">
                       <option value="3 ngày (fes/shoot)" selected>3 ngày (fes/shoot)</option>
@@ -1502,84 +1394,34 @@
                     <div class="notice-icon-box">💡</div>
                     <div class="notice-body">
                       <div class="notice-title">Kiểm tra lịch trống theo trang phục</div>
-                      <div class="notice-desc" id="bookingAvailNoticeDesc">Vui lòng chọn ngày bắt đầu thuê để hệ thống
-                        tự động kiểm tra lịch trống cho bạn nhé! 🌸</div>
+                      <div class="notice-desc" id="bookingAvailNoticeDesc">Chọn bộ đồ bạn thích rồi bấm nút bên dưới để chuyển thẳng sang Messenger nhắn tin thuê với shop nhé! 🌸</div>
                     </div>
-                  </div>
-                </div>
-
-                <!-- 1. HÌNH THỨC NHẬN TRANG PHỤC (Item 3) -->
-                <div class="form-group booking-method-group">
-                  <label class="booking-label">
-                    <span>🚚 Hình thức nhận trang phục:</span>
-                  </label>
-                  <div class="booking-options-grid">
-                    <label class="booking-option-card active" id="labelDeliveryPickup">
-                      <input type="radio" name="deliveryMethod" value="pickup" checked id="radioDeliveryPickup"
-                        class="booking-radio-input">
-                      <div class="option-card-content">
-                        <div class="option-card-head">
-                          <span class="option-icon">🏬</span>
-                          <strong class="option-title">Nhận trực tiếp tại tiệm</strong>
-                          <span class="option-badge-free">Miễn phí cước</span>
-                        </div>
-                        <p class="option-desc">Đến thử đồ & nhận trực tiếp tại tiệm Mochimoon (KĐT Đặng Xá, Gia Lâm, Hà
-                          Nội).</p>
-                      </div>
-                    </label>
-
-                    <label class="booking-option-card" id="labelDeliveryShip">
-                      <input type="radio" name="deliveryMethod" value="delivery" id="radioDeliveryShip"
-                        class="booking-radio-input">
-                      <div class="option-card-content">
-                        <div class="option-card-head">
-                          <span class="option-icon">🛵</span>
-                          <strong class="option-title">Giao hàng tận nơi</strong>
-                          <span class="option-badge-ship">Ship COD / Grab</span>
-                        </div>
-                        <p class="option-desc">Shop đóng gói gửi tận nhà (Hà Nội & toàn quốc), phí ship thanh toán cho
-                          shipper.</p>
-                      </div>
-                    </label>
-                  </div>
-
-                  <!-- Khung nhập địa chỉ nhận hàng chi tiết (Tự bung ra khi chọn Giao hàng tận nơi) -->
-                  <div class="delivery-address-wrapper hidden" id="deliveryAddressGroup">
-                    <label class="booking-sub-label" for="deliveryAddressInput">
-                      <span>📍 Địa chỉ nhận hàng chi tiết:</span>
-                    </label>
-                    <div class="delivery-address-input-wrap">
-                      <input type="text" class="booking-input" id="deliveryAddressInput"
-                        placeholder="Số nhà, ngõ/đường, phường/xã, quận/huyện, tỉnh/thành phố...">
-                    </div>
-                    <span class="delivery-hint-text">💡 Tiệm sẽ gọi điện hoặc nhắn Zalo xác nhận trước khi gửi hàng cho
-                      bạn nhé! 🌸</span>
                   </div>
                 </div>
 
                 <div class="form-actions">
                   <button type="submit" class="booking-submit-btn" id="submitBookingBtn">
-                    <span>🌸 Xác Nhận Đặt Lịch Thuê</span>
+                    <span>💬 Chọn Bộ Này & Qua Messenger Ngay ➔</span>
                   </button>
                 </div>
               </form>
 
-              <!-- STEP 2: Payment & Order Confirmation Panel -->
+              <!-- STEP 2: Facebook Messenger Handoff Panel (Không dùng thanh toán tự động) -->
               <div class="booking-payment-panel hidden" id="bookingPaymentPanel">
                 <!-- Success Banner -->
                 <div class="payment-success-banner">
-                  <div class="success-icon-wrap">🎉</div>
+                  <div class="success-icon-wrap">💬</div>
                   <div class="success-banner-info">
-                    <h4>Đặt lịch thuê thành công!</h4>
-                    <p>Mã đơn: <strong id="payOrderId">#MC-83921</strong> • Trạng thái: <span class="pay-status-pill"
-                        id="payStatusBadge">⏳ Chờ thanh toán</span></p>
+                    <h4>Đã chọn đồ & sẵn sàng nhắn Facebook!</h4>
+                    <p>Mã yêu cầu: <strong id="payOrderId">#MC-83921</strong> • Trạng thái: <span class="pay-status-pill"
+                        id="payStatusBadge">💬 Chờ chốt qua Facebook</span></p>
                   </div>
                 </div>
 
-                <!-- Order Summary Bill -->
+                <!-- Order Summary Card -->
                 <div class="payment-bill-card">
                   <div class="bill-header">
-                    <h5>📋 Chi Tiết Đơn Thuê</h5>
+                    <h5>📋 Tóm Tắt Đồ Bạn Đã Chọn</h5>
                     <span class="bill-badge-tag" id="payCostumeDurationTag">3 ngày (fes/shoot)</span>
                   </div>
 
@@ -1616,125 +1458,46 @@
 
                   <div class="bill-pricing-box">
                     <div class="pricing-row">
-                      <span>Tiền thuê trang phục:</span>
+                      <span>Giá thuê dự kiến:</span>
                       <strong id="payRentPrice">200.000đ</strong>
                     </div>
                     <div class="pricing-row">
                       <span>Hình thức cọc giữ đồ:</span>
-                      <span class="deposit-desc" id="payDepositDesc">Cọc Thẻ học sinh / CCCD (hoặc cọc 200.000đ khi nhận
-                        đồ)</span>
+                      <span class="deposit-desc" id="payDepositDesc">Thỏa thuận cọc & giữ slot trực tiếp qua Facebook</span>
                     </div>
                     <div class="pricing-total-row">
-                      <span>Tổng tiền cần thanh toán:</span>
+                      <span>Tổng tiền thuê dự kiến:</span>
                       <span class="total-amount-highlight" id="payTotalAmount">200.000đ</span>
                     </div>
                   </div>
                 </div>
 
-                <!-- QR & Bank Transfer Card -->
-                <div class="payment-qr-card">
+                <!-- Facebook Messenger Inbox Redirect Card -->
+                <div class="payment-qr-card fb-handoff-card">
                   <div class="qr-header">
-                    <span class="qr-icon">💳</span>
+                    <span class="qr-icon">💌</span>
                     <div>
-                      <h5>Quét Mã QR Chuyển Khoản Ngân Hàng</h5>
-                      <p>Hệ thống tự động lắng nghe biến động số dư và duyệt đơn ngay khi nhận tiền</p>
+                      <h5>Chuyển Sang Inbox Facebook Chủ Shop</h5>
+                      <p>Shop đã sao chép sẵn thông tin bộ đồ bạn chọn. Bạn chỉ cần mở Messenger và Dán (Ctrl+V / Dán) để gửi shop chốt lịch ngay!</p>
                     </div>
                   </div>
 
-                  <div class="qr-body">
-                    <div class="qr-image-container">
-                      <!-- Khung ảnh Rem Anime bao quanh VietQR vẽ bằng HTML5 Canvas siêu chuẩn xác -->
-                      <div class="rem-qr-canvas-box" id="remQrFrame" title="Khung Rem Anime - Quét mã thanh toán">
-                        <canvas id="remQrCanvas" width="1024" height="1024" class="rem-qr-canvas"></canvas>
-                        <div class="rem-qr-canvas-actions">
-                          <button type="button" class="btn-qr-action" id="btnDownloadQr"
-                            title="Tải ảnh QR Rem Anime về máy">📥 Tải mã QR</button>
-                          <button type="button" class="btn-qr-action" id="btnToggleQrStyle"
-                            title="Chuyển đổi kiểu nền (Nền sáng / Trong suốt)">🎨 Đổi kiểu nền</button>
-                        </div>
-                        <!-- Thẻ ảnh phụ ẩn giữ tương thích -->
-                        <img id="vietQrImg" src="assets/qr_snowy_shoppu.jpg" alt="Mã QR Chuyển Khoản Tự Động"
-                          class="vietqr-img hidden" style="display:none;">
-                      </div>
-                      <span class="qr-scan-hint" id="qrScanHint">⚡ Quét mã VietQR tự động điền sẵn số tiền và nội
-                        dung</span>
+                  <div class="fb-msg-preview-box">
+                    <div class="fb-msg-preview-head">
+                      <span>📝 Tin nhắn mẫu gửi shop:</span>
+                      <button type="button" class="btn-copy-mini btn-copy-fb-msg" id="btnCopyFbMessage"
+                        title="Sao chép nội dung tin nhắn">📋 Copy tin nhắn</button>
                     </div>
-
-                    <div class="bank-info-list">
-                      <div class="bank-info-item">
-                        <span class="info-lbl">Ngân hàng:</span>
-                        <strong class="info-val">MB Bank (Ngân Hàng Quân Đội)</strong>
-                      </div>
-                      <div class="bank-info-item">
-                        <span class="info-lbl">Số tài khoản:</span>
-                        <div class="copyable-val">
-                          <strong class="info-val code-highlight" id="bankAccNumber">0377193835</strong>
-                          <button type="button" class="btn-copy-mini" id="btnCopyAcc" title="Sao chép số tài khoản">📋
-                            Copy</button>
-                        </div>
-                      </div>
-                      <div class="bank-info-item">
-                        <span class="info-lbl">Chủ tài khoản:</span>
-                        <strong class="info-val" id="bankAccOwner">DUONG NAM PHONG</strong>
-                      </div>
-                      <div class="bank-info-item">
-                        <span class="info-lbl">Số tiền thanh toán:</span>
-                        <div class="copyable-val">
-                          <strong class="info-val highlight-pink" id="bankTransferAmount">200.000đ</strong>
-                          <button type="button" class="btn-copy-mini" id="btnCopyAmount" title="Sao chép số tiền">📋
-                            Copy</button>
-                        </div>
-                      </div>
-                      <div class="bank-info-item">
-                        <span class="info-lbl">Nội dung chuyển khoản:</span>
-                        <div class="copyable-val">
-                          <strong class="info-val code-highlight" id="bankTransferContent">THUEDO MC83921</strong>
-                          <button type="button" class="btn-copy-mini" id="btnCopyContent"
-                            title="Sao chép nội dung chuyển khoản">📋 Copy</button>
-                        </div>
-                      </div>
-                    </div>
+                    <pre class="fb-msg-preview-text" id="fbMessagePreview"></pre>
                   </div>
 
-                  <!-- Live Bank Listening Radar Banner -->
-                  <div class="bank-auto-listen-banner" id="bankAutoListenBanner">
-                    <div class="radar-pulse-ring" id="radarRing">
-                      <span class="radar-dot"></span>
-                    </div>
-                    <div class="listen-text">
-                      <strong id="listenTitle">🔄 Hệ thống đang chờ ngân hàng MB Bank báo nhận tiền...</strong>
-                      <span id="listenSub">Khi tài khoản <strong>0377193835</strong> nhận được tiền đúng cú pháp, đơn
-                        hàng sẽ <strong>TỰ ĐỘNG DUYỆT</strong> ngay lập tức!</span>
-                    </div>
-                  </div>
-
-                  <!-- Cổng Thanh Toán SePay (Redirect trực tiếp sang pay.sepay.vn) -->
-                  <div class="sepay-gateway-box"
-                    style="margin-top: 14px; text-align: center; background: rgba(37,99,235,0.06); padding: 12px; border-radius: 14px; border: 1.5px dashed rgba(37,99,235,0.4);">
-                    <button type="button" class="btn-sepay-gateway-pay" id="btnPayWithSepayGateway"
-                      style="width: 100%; padding: 12px 18px; background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color: #ffffff; border: none; border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 14px rgba(37,99,235,0.35); display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s;">
-                      <span>🚀 Mở Trang Thanh Toán Cổng SePay (pay.sepay.vn)</span>
-                    </button>
-                    <p style="font-size: 11.5px; color: #64748b; margin-top: 6px; margin-bottom: 0;">
-                      💡 Khuyên dùng: Tự động tạo đơn hàng SePay, quét QR động, thanh toán thẻ &amp; hiển thị trong lịch
-                      sử cổng thanh toán.
-                    </p>
-                  </div>
-
-                  <!-- Payment Actions Row -->
-                  <div class="payment-actions-row" style="margin-top: 14px;">
-                    <button type="button" class="btn-confirm-paid" id="btnConfirmPaid">
-                      <span>🔍 Tôi Đã Chuyển Khoản ➔ Kiểm Tra Giao Dịch &amp; Xuất Hóa Đơn</span>
-                    </button>
+                  <div class="payment-actions-row fb-handoff-actions" style="margin-top: 14px;">
+                    <a href="https://m.me/duong.phong.784932" target="_blank" rel="noopener noreferrer"
+                      class="btn-open-fb-messenger" id="btnOpenFbMessenger">
+                      <span>💬 Nhắn Tin Facebook Cho Shop Ngay ➔</span>
+                    </a>
                     <button type="button" class="btn-back-booking" id="btnBackToBooking">
-                      <span>↩️ Quay Lại Đổi Thông Tin</span>
-                    </button>
-                  </div>
-
-                  <!-- Quick Manual Recheck Option -->
-                  <div style="text-align: center; margin-top: 10px;">
-                    <button type="button" id="btnSimulatePayment" class="btn-simulate-mini">
-                      ⚡ Kiểm Tra Lại Giao Dịch Ngay (Khớp Lệnh Tự Động)
+                      <span>↩️ Chọn Lại Đồ / Đổi Thông Tin</span>
                     </button>
                   </div>
                 </div>
@@ -1751,7 +1514,7 @@
                   </div>
                   <div class="thankyou-message">
                     <h3>CẢM ƠN BẠN ĐÃ ĐẶT THUÊ ĐỒ TẠI MOCHIMOON! 💕</h3>
-                    <p>Giao dịch thanh toán đã thành công và đơn hàng đã được <strong>tự động duyệt</strong> trên hệ
+                    <p>Đơn hàng của bạn đã được shop <strong>xác nhận</strong> trên hệ
                       thống. Dưới đây là <strong>thông tin đơn thuê</strong> của bạn.</p>
                   </div>
                 </div>
@@ -1777,12 +1540,12 @@
                       <span class="meta-val" id="invCreatedTime">12/10/2026 - 15:50</span>
                     </div>
                     <div class="meta-item">
-                      <span class="meta-label">Phương thức thanh toán:</span>
-                      <span class="meta-val">Chuyển khoản MB Bank (Tự động duyệt)</span>
+                      <span class="meta-label">Hình thức xác nhận:</span>
+                      <span class="meta-val">Xác nhận trực tiếp qua Facebook</span>
                     </div>
                     <div class="meta-item">
-                      <span class="meta-label">Tình trạng thanh toán:</span>
-                      <span class="meta-val status-paid-pill">✅ Đã Thanh Toán 100%</span>
+                      <span class="meta-label">Tình trạng đơn:</span>
+                      <span class="meta-val status-paid-pill">✅ Đã Xác Nhận</span>
                     </div>
                   </div>
 
@@ -2142,7 +1905,7 @@
                 <div class="guide-step-card">
                   <div class="guide-step-icon">🌸</div>
                   <div class="guide-step-title">1. Tình trạng duyệt đơn</div>
-                  <div class="guide-step-desc">Biết ngay đơn hàng đã được tiệm kiểm tra và duyệt cọc thành công hay
+                  <div class="guide-step-desc">Biết ngay đơn hàng đã được tiệm kiểm tra và xác nhận thành công hay
                     chưa.</div>
                 </div>
                 <div class="guide-step-card">
@@ -2334,7 +2097,7 @@
 
           <div class="modal-action-row">
             <button type="button" class="modal-rent-now-btn" id="modalRentNowBtn" style="width: 100%; flex: 1;">
-              <span>👘 Đặt Thuê Ngay Bộ Này</span>
+              <span>💬 Nhắn Facebook Thuê Bộ Này</span>
             </button>
           </div>
         </div>
@@ -2404,7 +2167,7 @@
           <span>👉 Nhấp vào một <strong>ngày màu xanh</strong> trên lịch để chọn ngày thuê đồ.</span>
         </div>
         <button type="button" class="cal-modal-confirm-btn disabled" id="calModalConfirmRentBtn" disabled>
-          <span>👘 Đặt Thuê Cho Ngày Đã Chọn</span>
+          <span>💬 Nhắn Facebook Thuê Ngày Đã Chọn</span>
         </button>
       </div>
 
@@ -2622,49 +2385,7 @@
     </div>
   </div>
 
-  <!-- Modal Hướng Dẫn Kết Nối Webhook Ngân Hàng Thật (SePay / Casso) -->
-  <div class="modal-overlay hidden" id="webhookGuideModal">
-    <div class="modal-card webhook-guide-card">
-      <div class="modal-header">
-        <h3>Kết Nối Ngân Hàng Tự Động Duyệt 🏦⚡</h3>
-        <button class="modal-close" id="closeWebhookGuideBtn">&times;</button>
-      </div>
-      <div class="modal-body">
-        <div class="webhook-guide-intro">
-          Để website tự động phát hiện khi tài khoản <strong>MB Bank (0377193835)</strong> nhận được tiền và
-          <strong>tự động duyệt đơn</strong>, bạn có thể kết nối qua cổng <strong>SePay.vn</strong> (hoàn toàn miễn
-          phí cho shop nhỏ):
-        </div>
-
-        <ol class="webhook-steps-list">
-          <li>
-            <strong>Bước 1:</strong> Đăng ký tài khoản miễn phí tại <a href="https://my.sepay.vn" target="_blank"
-              rel="noopener">my.sepay.vn</a>.
-          </li>
-          <li>
-            <strong>Bước 2:</strong> Vào mục <em>"Ngân hàng"</em> ➔ Chọn <strong>MB Bank</strong> ➔ Nhập số tài khoản
-            <code>0377193835</code> để liên kết an toàn.
-          </li>
-          <li>
-            <strong>Bước 3:</strong> Vào mục <em>"Tích hợp Webhook"</em> ➔ Bấm <strong>Thêm Webhook</strong> ➔ Dán địa
-            chỉ URL sau vào:
-            <div class="webhook-url-box">
-              <code id="webhookUrlSample">http://localhost:3000/api/webhook/bank</code>
-              <button type="button" class="btn-copy-mini" id="btnCopyWebhookUrl">📋 Copy URL</button>
-            </div>
-          </li>
-          <li>
-            <strong>Bước 4:</strong> Xong! Mỗi khi có khách chuyển khoản vào tài khoản MB Bank của bạn với nội dung có
-            chứa mã đơn (như <code>THUEDO MC83921</code>), SePay sẽ tự động gửi thông báo về và website <strong>TỰ
-              ĐỘNG DUYỆT ĐƠN NGAY LẬP TỨC</strong>! 🎉
-          </li>
-        </ol>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="primary-btn" id="closeWebhookGuideBtn2">Đã Hiểu 🌸</button>
-      </div>
-    </div>
-  </div>
+  <!-- Modal Cài Đặt / Quản Trị -->
 
   <!-- 1. MODAL ĐĂNG NHẬP QUẢN TRỊ VIÊN MOCHIMOON -->
   <div class="modal-overlay hidden" id="adminLoginModal">
@@ -3066,7 +2787,7 @@
         </div>
         <div class="mob-nav-content">
           <span class="mob-nav-title">Đặt lịch thuê đồ</span>
-          <span class="mob-nav-desc">Chọn ngày thuê, thanh toán & cọc</span>
+          <span class="mob-nav-desc">Chọn đồ & nhắn Facebook thuê ngay</span>
         </div>
         <span class="mob-nav-arrow">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
@@ -3100,12 +2821,61 @@
 
     <!-- Footer các nút phụ -->
     <div class="drawer-footer">
+      <button type="button" class="drawer-footer-btn drawer-install-btn" id="mobInstallAppBtn"
+        title="Cài đặt app mochimoon về màn hình chính điện thoại">
+        <span class="drawer-btn-icon">📲</span>
+        <span class="drawer-btn-text">Tải App Về Điện Thoại</span>
+      </button>
       <button type="button" class="drawer-footer-btn" id="mobSettingsBtn" title="Cài đặt giao diện & hiệu ứng">
         <span class="drawer-btn-icon">🌸</span>
         <span class="drawer-btn-text">Cài đặt giao diện</span>
       </button>
     </div>
   </aside>
+
+  <!-- Modal Hướng Dẫn Tải App Về Điện Thoại (PWA Install Guide cho iPhone / Android) -->
+  <div class="modal-overlay hidden" id="pwaInstallModal" style="z-index: 99999;">
+    <div class="modal-card pwa-install-card">
+      <div class="modal-header">
+        <div class="pwa-modal-title-wrap">
+          <img src="/assets/icons/icon-192.png" alt="mochimoon app" class="pwa-modal-app-icon">
+          <div>
+            <h3>Tải App mochimoon 🌸📲</h3>
+            <p class="pwa-modal-sub">Cài trực tiếp về màn hình chính • Chạy toàn màn hình mượt như app thật</p>
+          </div>
+        </div>
+        <button type="button" class="modal-close" id="closePwaInstallBtn" aria-label="Đóng">&times;</button>
+      </div>
+
+      <div class="modal-body pwa-install-body">
+        <div class="pwa-guide-box" id="pwaGuideIos">
+          <div class="pwa-guide-head">🍎 Dành cho iPhone / iPad (trình duyệt Safari):</div>
+          <ol class="pwa-steps-list">
+            <li>Mở website bằng trình duyệt <strong>Safari</strong> trên iPhone.</li>
+            <li>Bấm nút <strong>Chia sẻ (Share)</strong> <span class="pwa-kbd">⬆️</span> ở thanh dưới cùng màn hình.</li>
+            <li>Cuộn xuống và chọn <strong>"Thêm vào MH chính" (Add to Home Screen)</strong> ➔ Bấm <strong>Thêm</strong>.</li>
+          </ol>
+        </div>
+
+        <div class="pwa-guide-box" id="pwaGuideAndroid">
+          <div class="pwa-guide-head">🤖 Dành cho Android (Chrome / Edge):</div>
+          <ol class="pwa-steps-list">
+            <li>Mở website bằng trình duyệt <strong>Chrome</strong> trên điện thoại.</li>
+            <li>Bấm nút <strong>Menu (⋮)</strong> ở góc trên bên phải màn hình.</li>
+            <li>Chọn <strong>"Cài đặt ứng dụng" (Install app)</strong> hoặc <strong>"Thêm vào màn hình chính"</strong> ➔ Bấm <strong>Cài đặt</strong>.</li>
+          </ol>
+        </div>
+
+        <button type="button" class="primary-btn pwa-trigger-native-btn hidden" id="btnPwaTriggerNative">
+          <span>📲 Cài Đặt Ứng Dụng Ngay (1 Chạm)</span>
+        </button>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="primary-btn" id="closePwaInstallBtn2">Đã Hiểu 🌸</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal Xem Chi Tiết Ảnh CCCD (Lightbox) -->
   <div class="modal-overlay hidden" id="cccdLightboxModal" style="z-index: 9999;">
@@ -3157,8 +2927,8 @@
         </a>
 
         <!-- Facebook cá nhân / Messenger -->
-        <a href="https://www.facebook.com/duong.phong.784932?locale=vi_VN" target="_blank" rel="noopener noreferrer"
-          class="contact-item fb-item" title="Nhắn tin Facebook trực tiếp với Dương Phong">
+        <a href="https://m.me/duong.phong.784932" target="_blank" rel="noopener noreferrer"
+          class="contact-item fb-item" title="Nhắn tin Messenger Facebook trực tiếp với Dương Phong">
           <div class="contact-icon-box fb-box">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
               <path
